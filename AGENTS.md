@@ -154,8 +154,11 @@ plain fetchers. It does not filter out headless browsers. From November 2026,
 almost every visitor was Chrome on Windows from Singapore or China, with no
 referrer and one or two visits per URL. The Vercel Firewall now denies the beacon
 (`/_vercel/insights/*`) for that group and challenges its page loads. Before you
-read a count as demand, check the country, OS and referrer breakdowns. A new
-wave of uniform desktop traffic with no referrer is a bot, not readers.
+read a count as demand, check the country, OS and referrer breakdowns. A sudden
+wave of uniform desktop traffic with no referrer is a reason to investigate, not
+proof of bots: readers who open a shared link can look the same. Confirm it in
+the Firewall traffic view (network, TLS fingerprint) before you discount it or
+add a rule.
 
 Three are wired. `chapter-tile` carries `briefed`, and is the only demand signal
 a chapter with no brief has — those pages are `noindex`, so nobody reaches them
