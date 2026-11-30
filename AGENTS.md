@@ -149,8 +149,13 @@ are billed like page views, so nothing fires on a timer or on scroll, and a view
 event fires once per page load.
 
 Client-side is deliberate too. Most of what requests this site is a crawler, and
-the beacon only runs where there is a JavaScript engine, so these counts are
-people in a way nothing measured on the server can be.
+the beacon only runs where there is a JavaScript engine, which filters out the
+plain fetchers. It does not filter out headless browsers. From November 2026,
+almost every visitor was Chrome on Windows from Singapore or China, with no
+referrer and one or two visits per URL. The Vercel Firewall now denies the beacon
+(`/_vercel/insights/*`) for that group and challenges its page loads. Before you
+read a count as demand, check the country, OS and referrer breakdowns. A new
+wave of uniform desktop traffic with no referrer is a bot, not readers.
 
 Three are wired. `chapter-tile` carries `briefed`, and is the only demand signal
 a chapter with no brief has — those pages are `noindex`, so nobody reaches them
