@@ -30,6 +30,22 @@ Disallow: /read
 Disallow: /api/
 Crawl-delay: 1
 
+# Amazonbot, paced well below the long tail.
+#
+# On 2 December 2026 it made 17,705 requests in a day — 44% of all traffic, and
+# right at the 17,280-a-day ceiling that a five-second delay allows. It is
+# honouring the directive and simply crawling at the limit we gave it, while
+# sending no readers back. Thirty seconds caps it near 2,900 pages a day and
+# keeps the site in Amazon's answers. If it does not fall to roughly that, it
+# is not honouring Crawl-delay and the next step is a Disallow.
+#
+# The Disallow lines are repeated for the same reason as Bingbot's above.
+User-agent: Amazonbot
+Allow: /
+Disallow: /read
+Disallow: /api/
+Crawl-delay: 30
+
 # Backlink and marketing crawlers.
 #
 # These spend an upstream Scripture fetch per page and send no readers back.
