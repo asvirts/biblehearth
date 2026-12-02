@@ -30,6 +30,19 @@ Disallow: /read
 Disallow: /api/
 Crawl-delay: 1
 
+# Amazonbot: no access.
+#
+# On 2 December 2026 it made 17,705 requests in a day — 44% of all traffic,
+# each one a potential licensed Scripture fetch, with no readers sent back.
+# Amazon says it does not support Crawl-delay, so pacing it is not an option,
+# and that it may use what it crawls to train AI models. That puts it with the
+# training crawlers the firewall already denies, not the answer engines above.
+#
+# Amzn-SearchBot is deliberately not named. It is the agent behind Amazon's
+# search answers, does not crawl for model training, and stays under `*`.
+User-agent: Amazonbot
+Disallow: /
+
 # Backlink and marketing crawlers.
 #
 # These spend an upstream Scripture fetch per page and send no readers back.

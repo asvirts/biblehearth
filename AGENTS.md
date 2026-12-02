@@ -162,6 +162,18 @@ with no referrer is a reason to investigate, not proof of bots: readers who open
 a shared link can look the same. Confirm it in the Firewall traffic view
 (network, TLS fingerprint) before you discount it or add a rule.
 
+Most automated traffic never reaches Web Analytics at all. On 2 December 2026
+the site served about 40,000 requests against 38 counted visitors: Amazonbot
+alone was 44%, and plain-fetch scrapers on hosting networks sent Chrome user
+agents that do not run the beacon. Since then the firewall also challenges
+Tencent Cloud (AS132203) in every country, and challenges two scraper TLS
+fingerprints only on the hosting networks they came from — a bare JA4 match
+would catch ordinary Chrome. Vercel's Bot Protection ruleset runs in log mode.
+`vercel metrics` reaches about twelve hours back without Observability Plus and
+can group `vercel.request.count` and `vercel.firewall_action.count` by
+`botName`, `asnId`, `clientJa4Digest`, `rule` and `action`; status, cache and
+path breakdowns need Plus.
+
 Three are wired. `chapter-tile` carries `briefed`, and is the only demand signal
 a chapter with no brief has — those pages are `noindex`, so nobody reaches them
 from search and their traffic says nothing. `brief-end` fires when the FAQ
