@@ -5,7 +5,7 @@ import Passage from '../../components/Passage';
 import CopyrightNotice from '../../components/CopyrightNotice';
 import StatusMessage from '../../components/StatusMessage';
 import { answerPath } from '../../lib/paths';
-import { versionPath } from '../../lib/bible/urls';
+import { versionPath } from '../../lib/urls';
 import { websiteJsonLd } from '../../lib/seo';
 import type { loadHome } from '../../loaders/editorial/Home';
 
@@ -33,6 +33,8 @@ export function Home(data: Awaited<ReturnType<typeof loadHome>>): ReactElement {
 			description={description}
 			canonicalPath="/"
 			image={share?.image}
+			imageWidth={share?.imageWidth}
+			imageHeight={share?.imageHeight}
 			imageAlt={share?.imageAlt}
 			jsonLd={websiteJsonLd({ site: context.site, description })}
 		>
@@ -102,11 +104,13 @@ export function Home(data: Awaited<ReturnType<typeof loadHome>>): ReactElement {
 						<h2>Verse explanations</h2>
 						<div className="version-grid">
 							{verseExplanations.map((verse) => (
-								<a className="tile" href={verse.href} key={verse.href}>
+								<article className="tile" key={verse.href}>
 									<span className="tile-kicker">{verse.reference}</span>
-									{verse.title}
+									<h3 className="tile-heading">
+										<a href={verse.href}>{verse.title}</a>
+									</h3>
 									<p className="muted">{verse.summary}</p>
-								</a>
+								</article>
 							))}
 						</div>
 					</section>

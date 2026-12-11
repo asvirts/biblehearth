@@ -2,8 +2,34 @@
 usfm: PHP.4.6
 title: "What Does Philippians 4:6 Mean About Anxiety and Prayer?"
 summary: >-
-  Paul invites the Philippians to bring every concern to God with prayer and
-  thanksgiving. His instruction can be read with compassion for people facing anxiety.
+  In Philippians 4:6, Paul writes from prison to invite believers to turn every
+  worry into honest prayer, specific requests, and thanksgiving. Paired with
+  verse 7, the passage offers a practical spiritual rhythm for bringing fear to
+  God—with compassion rather than shaming people who experience anxiety.
+faqs:
+  - q: Why does the King James Version say "be careful for nothing" in Philippians 4:6?
+    a: >-
+      In 17th-century English, "careful" meant "full of anxious care or worry."
+      Modern translations like the NIV ("do not be anxious") and NIrV ("do not
+      worry") reflect that meaning; Paul is not forbidding sensible planning or
+      caring for others.
+  - q: What is the difference between prayer, petition, and thanksgiving in Philippians 4:6?
+    a: >-
+      Prayer refers broadly to turning toward God, petition means naming
+      concrete requests honestly, and thanksgiving remembers God's past
+      faithfulness even before a situation changes. Together they form a
+      grounded habit rather than polished religious performance.
+  - q: Does Philippians 4:6 mean feeling anxious is a moral failure?
+    a: >-
+      No. Paul gives a spiritual practice for handling worry, not a medical
+      diagnosis or condemnation of anxiety disorders. Prayer works alongside
+      trusted community, counseling, and qualified medical care when anxiety is
+      severe or persistent.
+entity:
+  name: Philippians 4:6
+  sameAs:
+    - https://www.wikidata.org/wiki/Q51613
+    - https://en.wikipedia.org/wiki/Epistle_to_the_Philippians
 publishedAt: 2026-10-27
 reviewedAt: 2026-10-27
 sources:

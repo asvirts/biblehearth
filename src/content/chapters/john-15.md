@@ -169,6 +169,11 @@ relatedTopics:
   - friendship
   - prayer
   - trust
+entity:
+  name: John 15
+  sameAs:
+    - https://www.wikidata.org/wiki/Q6217463
+    - https://en.wikipedia.org/wiki/John_15
 publishedAt: 2026-10-27
 reviewedAt: 2026-10-27
 ---

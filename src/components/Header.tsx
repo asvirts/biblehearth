@@ -1,21 +1,22 @@
-export default function Header({ path = '/' }: { path?: string }) {
+import { stringsForLang } from '../lib/i18n/strings';
+
+type Props = {
+	path?: string;
+	activeNav?: 'study' | 'topics' | 'answers' | 'versions';
+	lang?: string;
+};
+
+export default function Header({ path = '/', activeNav, lang = 'en' }: Props) {
+	const t = stringsForLang(lang);
+	const isStudy = activeNav === 'study' || path === '/study';
+	const isTopics = activeNav === 'topics' || path.startsWith('/topics');
+	const isAnswers = activeNav === 'answers' || path.startsWith('/answers');
+	const isVersions = activeNav === 'versions' || path.startsWith('/versions');
 	return (
 		<>
 			<header className="site-header">
 				<div className="wrap header-inner">
 					<a className="wordmark" href="/">
-						{/*
-				Inlined rather than loaded from /favicon.svg, and hidden from the
-				accessibility tree: the link is already named by the text beside it, so
-				the mark is decorative and naming it again would only make a screen
-				reader say "BibleHearth" twice. An empty alt attribute says that
-				correctly, but auditors read it as a missing one and flagged it on
-				every page on the site. No image element, nothing to flag, and one
-				fewer request in the bargain.
-
-				A JSX-style comment, not an HTML one, so the explanation stays next to
-				the code without being served to every reader.
-			*/}
 						<svg
 							className="wordmark-mark"
 							xmlns="http://www.w3.org/2000/svg"
@@ -42,33 +43,18 @@ export default function Header({ path = '/' }: { path?: string }) {
 						</svg>
 						BibleHearth
 					</a>
-					<nav className="nav" aria-label="Primary">
-						{/*
-				Study leads, and is in the primary nav at all because it is the hub
-				for the writing that makes this site indexable. Every chapter study
-				hangs off /study, and until now the only site-wide link to it was one
-				line in the footer — so the section carrying all of our original
-				work had the weakest internal linking on the site, while /versions,
-				which is a list of other people's translations, sat in the header.
-
-				`startsWith('/study')` alone would miss the studies themselves: they
-				live at the site root (/john/3, not /study/john/3), so a reader on a
-				chapter study would see no nav item marked current. There is no
-				prefix that identifies them — 66 book slugs at the root is the
-				route's whole shape — so this matches nothing beyond the hub and its
-				own path rather than guessing.
-			*/}
-						<a href="/study" aria-current={path === '/study' ? 'page' : undefined}>
-							Study
+					<nav className="nav" aria-label={t.nav.primary}>
+						<a href="/study" aria-current={isStudy ? 'page' : undefined}>
+							{t.nav.study}
 						</a>
-						<a href="/topics" aria-current={path.startsWith('/topics') ? 'page' : undefined}>
-							Topics
+						<a href="/topics" aria-current={isTopics ? 'page' : undefined}>
+							{t.nav.topics}
 						</a>
-						<a href="/answers" aria-current={path.startsWith('/answers') ? 'page' : undefined}>
-							Answers
+						<a href="/answers" aria-current={isAnswers ? 'page' : undefined}>
+							{t.nav.answers}
 						</a>
-						<a href="/versions" aria-current={path.startsWith('/versions') ? 'page' : undefined}>
-							Versions
+						<a href="/versions" aria-current={isVersions ? 'page' : undefined}>
+							{t.nav.versions}
 						</a>
 					</nav>
 				</div>

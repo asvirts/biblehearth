@@ -1,6 +1,7 @@
-import { strings } from '../../lib/i18n/strings';
 import { Fragment } from 'react';
+import { strings } from '../../lib/i18n/strings';
 import PageLayout from '../../components/PageLayout';
+import Breadcrumbs from '../../components/Breadcrumbs';
 import ChapterBriefBody from '../../components/ChapterBriefBody';
 import CommentarySourceBlock from '../../components/CommentarySourceBlock';
 import CopyrightNotice from '../../components/CopyrightNotice';
@@ -8,22 +9,22 @@ import ExternalStudyLinks from '../../components/ExternalStudyLinks';
 import Passage from '../../components/Passage';
 import RelatedQuestions from '../../components/RelatedQuestions';
 import StatusMessage from '../../components/StatusMessage';
-import { localeChapterReference } from '../../lib/bible/refs';
-import { localePath } from '../../lib/i18n/locales';
-import { chapterPath } from '../../lib/bible/urls';
-import { bookStudyPath, chapterStudyPath, studyHubPath } from '../../lib/commentary/paths';
-import { topicPath } from '../../lib/topics/paths';
 import { displayAbbreviation } from '../../lib/bible/version-display';
+import { articleShareFields } from '../../lib/images/og';
+import { articleJsonLd, breadcrumbJsonLd, faqJsonLd } from '../../lib/seo';
+import { STUDY_HUB_PATH, topicPath } from '../../lib/paths';
 import type { loadStudyChapter } from '../../loaders/readers/study-chapter';
 
 type Model = Awaited<ReturnType<typeof loadStudyChapter>>;
 
 export function renderStudyChapter(model: Model) {
 	const {
+		site: siteHref,
 		locale,
 		bookUsfm,
 		chapterId,
 		bookName,
+		bookHref,
 		reference,
 		canonicalPath,
 		displayNumber,
@@ -46,51 +47,75 @@ export function renderStudyChapter(model: Model) {
 		description,
 		indexable,
 		share,
-		jsonLd,
+		citations,
 		reviewed,
 		ogType,
 		bodyHtml,
-		hasPreviousStudy,
-		hasNextStudy,
+		keyVerseLabels,
+		previousStudy,
+		nextStudy,
 	} = model;
+	const site = new URL(siteHref);
 	const t = strings(locale);
+
+	const jsonLd = brief
+		? [
+				breadcrumbJsonLd(site, [
+					{ name: 'BibleHearth', path: '/' },
+					{ name: t.studyHub, path: STUDY_HUB_PATH },
+					{ name: bookName, path: bookHref },
+					{ name: reference, path: canonicalPath },
+				]),
+				articleJsonLd({
+					site,
+					path: canonicalPath,
+					headline: heading,
+					description,
+					inLanguage: locale.htmlLang,
+					datePublished: brief.data.publishedAt,
+					dateModified: brief.data.reviewedAt,
+					about: brief.data.entity,
+					citation: citations,
+					...articleShareFields(share),
+				}),
+				faqJsonLd(brief.data.faqs),
+			]
+		: undefined;
+
 	return (
 		<PageLayout
 			title={title}
 			description={description}
 			canonicalPath={canonicalPath}
+			activeNav="study"
 			noindex={!indexable}
 			markdown={indexable}
 			lang={locale.htmlLang}
 			dir={locale.dir}
 			alternates={alternates}
+			prev={previousStudy?.href}
+			next={nextStudy?.href}
 			image={share?.image}
+			imageWidth={share?.imageWidth}
+			imageHeight={share?.imageHeight}
 			imageAlt={share?.imageAlt}
 			ogType={ogType}
 			publishedTime={brief?.data.publishedAt}
 			modifiedTime={brief?.data.reviewedAt}
 			jsonLd={jsonLd}
 		>
-			<nav className="crumbs" aria-label="Breadcrumb">
-				<a href={localePath(locale, '/')}>{t.home}</a>
-				<span>/</span>
-				<a href={studyHubPath(locale)}>{t.studyHub}</a>
-				<span>/</span>
-				<a href={bookStudyPath(bookUsfm, locale)}>{bookName}</a>
-				<span>/</span>
-				<span>{displayNumber}</span>
-			</nav>
+			<Breadcrumbs
+				label={t.nav.breadcrumb}
+				items={[
+					{ label: t.home, href: '/' },
+					{ label: t.studyHub, href: STUDY_HUB_PATH },
+					{ label: bookName, href: bookHref },
+					{ label: displayNumber },
+				]}
+			/>
 
 			<h1>{heading}</h1>
 
-			{/* Which psalm this is in the other numbering, where the two disagree.
-	    Sits directly under the h1 because a reader who came for «Псалом 90» and
-	    is looking at a page about Psalm 91 needs it in the first thing they read,
-	    not in a footnote. `shared` is the harder case — LXX 114 and 115 are two
-	    halves of Hebrew 116 — and it gets its own wording rather than claiming an
-	    equivalence that is not one. Rendered in the locale's own language via the
-	    `lang`/`dir` on <html>, but the label itself is still English until the UI
-	    strings are translated; see the note in lib/commentary/index.ts. */}
 			{numbering ? (
 				<p className="numbering-note">
 					{numbering.shared
@@ -99,23 +124,14 @@ export function renderStudyChapter(model: Model) {
 				</p>
 			) : null}
 
-			{/* Without the chapter on the page these links are the only way to read it,
-	    so they sit above the fold. With it, they belong under the text as an
-	    afterthought — see the scripture slot below. */}
 			{!chapterText && readerLinks.length ? (
 				<p className="read-in">
 					{t.readIn(reference)}{' '}
 					{readerLinks.map((link, index) => (
 						<Fragment key={link.slug}>
 							{index > 0 ? ' · ' : ''}
-							{/* `from` is "none" because this block only renders on a page
-						    with no scripture on it: the reader is not switching
-						    translation, they are leaving to find one. Worth the same
-						    event name either way — both answer which translation
-						    people pick, which is what DEFAULT_VERSION_ID and
-						    HUB_TRANSLATION_SLUGS currently guess at. */}
 							<a
-								href={chapterPath(link.slug, bookUsfm, chapterId, locale)}
+								href={link.href}
 								data-va="translation-switch"
 								data-va-to={link.slug}
 								data-va-from="none"
@@ -136,6 +152,7 @@ export function renderStudyChapter(model: Model) {
 					relatedTopics={relatedTopics}
 					firstSourceAnchor={firstSourceAnchor}
 					hasFullText={Boolean(chapterText)}
+					keyVerseLabels={keyVerseLabels}
 					locale={locale}
 				>
 					{chapterText ? (
@@ -152,7 +169,7 @@ export function renderStudyChapter(model: Model) {
 										<Fragment key={link.slug}>
 											{index > 0 ? ' · ' : ''}
 											<a
-												href={chapterPath(link.slug, bookUsfm, chapterId, locale)}
+												href={link.href}
 												data-va="translation-switch"
 												data-va-to={link.slug}
 												data-va-from={shownSlug}
@@ -200,9 +217,6 @@ export function renderStudyChapter(model: Model) {
 					))}
 				</div>
 			) : locale.prefix ? null : (
-				/* A translated page has no commentary by design, so an empty stack there
-			   is not an outage. Where it is one, the page already has its `<h1>`, and
-			   a second is what the `notice` variant exists to avoid. */
 				<StatusMessage
 					variant="notice"
 					title="Commentary is temporarily unavailable"
@@ -212,9 +226,11 @@ export function renderStudyChapter(model: Model) {
 
 			<ExternalStudyLinks links={externalLinks} reference={reference} />
 
-			<RelatedQuestions heading={`Questions about ${reference}`} answers={chapterAnswers} />
+			{!locale.prefix ? (
+				<RelatedQuestions heading={`Questions about ${reference}`} answers={chapterAnswers} />
+			) : null}
 
-			{!brief && relatedTopics.length ? (
+			{!brief && !locale.prefix && relatedTopics.length ? (
 				<section className="chapter-topics">
 					<h2>{t.relatedTopics}</h2>
 					<ul className="topic-links">
@@ -227,24 +243,14 @@ export function renderStudyChapter(model: Model) {
 				</section>
 			) : null}
 
-			<nav className="pager">
-				{hasPreviousStudy ? (
-					<a href={chapterStudyPath(bookUsfm, Number(chapterId) - 1, locale)}>
-						{localeChapterReference(locale, bookUsfm, Number(chapterId) - 1)}
-					</a>
-				) : (
-					<span />
-				)}
-				{hasNextStudy ? (
-					<a href={chapterStudyPath(bookUsfm, Number(chapterId) + 1, locale)}>
-						{localeChapterReference(locale, bookUsfm, Number(chapterId) + 1)}
-					</a>
-				) : (
-					<span />
-				)}
-			</nav>
+			{previousStudy || nextStudy ? (
+				<nav className="pager" aria-label={t.nav.pager}>
+					{previousStudy ? <a href={previousStudy.href}>{previousStudy.label}</a> : <span />}
+					{nextStudy ? <a href={nextStudy.href}>{nextStudy.label}</a> : <span />}
+				</nav>
+			) : null}
 
-			<footer className="topic-provenance">
+			<aside className="topic-provenance" aria-label="Provenance">
 				{reviewed ? (
 					<p className="muted">
 						{locale.code === 'en' ? (
@@ -272,7 +278,7 @@ export function renderStudyChapter(model: Model) {
 						<a href="/attributions">attributions</a> for the full list.
 					</p>
 				) : null}
-			</footer>
+			</aside>
 		</PageLayout>
 	);
 }

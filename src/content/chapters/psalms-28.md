@@ -22,7 +22,7 @@ outline:
   - verses: "3"
     heading: David asks to be separated from the deceitful
     note: >-
-      He does not want to share the fate of people who "speak peace to their neighbours
+      He does not want to share the fate of people who "speak peace to their neighbors
       while malice is in their hearts". Their friendliness hides an intention to harm.
   - verses: "4-5"
     heading: David hands the demand for justice to God

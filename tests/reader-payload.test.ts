@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { BibleVersion } from '@youversion/platform-core';
 import type { IndexedBible } from '../src/lib/youversion/api';
 import { BOOK_META } from '../src/lib/bible/usfm';
+import { bookSlug } from '../src/lib/bible/books';
 import { localeForCode } from '../src/lib/i18n/locales';
 import BookList from '../src/components/BookList';
 import ChapterGrid from '../src/components/ChapterGrid';
@@ -56,50 +57,36 @@ const index: IndexedBible = {
 };
 const current = index.books.find((book) => book.id === 'PSA')!;
 const locale = localeForCode('ru')!;
+const ruPsalmSlug = bookSlug(locale, 'PSA');
 const render = (element: React.ReactElement) => renderToStaticMarkup(element);
 const size = (value: unknown) => Buffer.byteLength(JSON.stringify(value));
 
-test('book picker has identical HTML without chapter and verse payloads', () => {
-	const projected = projectBookList(index);
-	const before = render(
-		React.createElement(BookList, { versionSlug: 'niv', books: index.books, locale }),
-	);
-	const after = render(
+test('book picker emits localized links while stripping chapter and verse payloads', () => {
+	const projected = projectBookList(index, 'niv', locale);
+	const html = render(
 		React.createElement(BookList, { versionSlug: 'niv', books: projected.books, locale }),
 	);
-	assert.equal(after, before);
+	assert.ok(html.includes(`href="/ru/bible/niv/${ruPsalmSlug}"`));
 	assert.ok(size(projected) < size(index) * 0.05);
 	assert.ok(projected.books.every((book) => !('chapters' in book)));
 });
 
-test('chapter grid preserves every chapter link while removing verse IDs', () => {
-	const projected = projectChapterList(current);
-	const before = render(
-		React.createElement(ChapterGrid, { versionSlug: 'niv', book: current, locale }),
-	);
-	const after = render(
+test('chapter grid preserves localized chapter links and Septuagint labels without verse IDs', () => {
+	const projected = projectChapterList(current, 'niv', locale);
+	const html = render(
 		React.createElement(ChapterGrid, { versionSlug: 'niv', book: projected, locale }),
 	);
-	assert.equal(after, before);
+	// Hebrew Psalm 28 is Septuagint Psalm 27 in Russian.
+	assert.ok(html.includes(`href="/ru/bible/niv/${ruPsalmSlug}/27">27</a>`));
 	assert.ok(size(projected) < size(current) * 0.1);
 	assert.ok(projected.chapters.every((chapter) => !('verses' in chapter)));
 	assert.ok(!projected.chapters.some((chapter) => chapter.id === 'intro'));
 });
 
-test('toolbar keeps book choices, selected chapter and slug collisions without unused indices', () => {
-	const projected = projectReaderToolbar(index, current.id);
+test('toolbar keeps localized book choices, selected chapter and slug collisions without unused indices', () => {
+	const projected = projectReaderToolbar(index, current.id, locale);
 	const options = projectVersionOptions(catalog);
-	const before = render(
-		React.createElement(ReaderToolbar, {
-			version: testVersion,
-			catalog,
-			index,
-			bookId: current.id,
-			chapterId: '28',
-			locale,
-		}),
-	);
-	const after = render(
+	const html = render(
 		React.createElement(ReaderToolbar, {
 			version: testVersion,
 			catalog: options,
@@ -109,8 +96,9 @@ test('toolbar keeps book choices, selected chapter and slug collisions without u
 			locale,
 		}),
 	);
-	assert.equal(after, before);
-	assert.match(after, /value="niv-111" selected=""/);
+	assert.match(html, /value="niv-111" selected=""/);
+	assert.ok(html.includes(`value="${ruPsalmSlug}" selected=""`));
+	assert.match(html, /value="27" selected=""/);
 	assert.ok(size(projected) < size(index) * 0.1);
 	assert.equal(projected.books.filter((book) => book.chapters).length, 1);
 	assert.ok(

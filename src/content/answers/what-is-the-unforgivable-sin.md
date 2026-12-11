@@ -1,6 +1,7 @@
 ---
 question: What Is the Unforgivable Sin?
 label: The unforgivable sin
+faqSubject: the unforgivable sin
 aliases:
   - blasphemy against the Holy Spirit
   - what is the eternal sin
@@ -265,7 +266,7 @@ relatedTopics:
 entity:
   name: Blasphemy against the Holy Spirit
   sameAs:
-    - https://en.wikipedia.org/wiki/Blasphemy_against_the_Holy_Spirit
+    - https://www.wikidata.org/wiki/Q2142954
     - https://en.wikipedia.org/wiki/Eternal_sin
 publishedAt: 2026-08-19
 reviewedAt: 2026-08-21
@@ -276,8 +277,9 @@ reviewedAt: 2026-08-21
 This passage becomes frightening when its second half is quoted without the
 first.
 
-Here is the whole thing: "Therefore I tell you, every sin and blasphemy will be
-forgiven men, but the blasphemy against the Spirit will not be forgiven."
+Read the whole sentence in [Matthew 12:31](/verse/matthew/12/31) first. Jesus
+opens by declaring that every sin and slander will be forgiven people, before
+naming blasphemy against the Spirit as the one exception.
 
 The sentence begins with a vast promise: every sin and blasphemy can be forgiven.
 Jesus then names one exception. He isn't warning frightened seekers about an

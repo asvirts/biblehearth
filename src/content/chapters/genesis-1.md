@@ -94,12 +94,12 @@ themes:
 glossary:
   - term: Create
     plain: >-
-      The opening verb "creates" represents the Hebrew word *bara'*. In the Old Testament, God is always the
+      The opening verb "creates" represents the Hebrew word bara'. In the Old Testament, God is always the
       subject of this verb. It describes divine creative action in a way the
       Bible never applies to human work.
   - term: Formless and empty
     plain: >-
-      The Hebrew words *tohu* and *bohu*, sometimes rendered "wild and waste",
+      The Hebrew words tohu and bohu, sometimes rendered "wild and waste",
       describe a place that is unformed and unfilled. An empty building site gives a helpful picture: the space exists,
       but it is not yet ready to support life.
   - term: The deep

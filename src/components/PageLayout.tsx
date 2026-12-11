@@ -1,8 +1,15 @@
 import Head from 'next/head';
 import { SITE_ORIGIN } from '../../site.config.mjs';
 import type { PageProps } from '../lib/page/types';
-import { absoluteMediaUrl, absoluteUrl } from '../lib/bible/urls';
-import { DEFAULT_OG_IMAGE, OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from '../lib/seo';
+import { absoluteMediaUrl, absoluteUrl } from '../lib/urls';
+import { stringsForLang } from '../lib/i18n/strings';
+import {
+	DEFAULT_OG_IMAGE,
+	OG_IMAGE_HEIGHT,
+	OG_IMAGE_WIDTH,
+	graphJsonLd,
+	ogLocaleFor,
+} from '../lib/seo';
 import Header from './Header';
 import Footer from './Footer';
 import { useFooterData, type FooterData } from './FooterContext';
@@ -23,7 +30,9 @@ export function pageMetadataElements(
 		lang = 'en',
 		alternates = [],
 		image = DEFAULT_OG_IMAGE,
-		imageAlt = 'BibleHearth — read the Bible online, free',
+		imageWidth,
+		imageHeight,
+		imageAlt,
 		prev,
 		next,
 		ogType = 'website',
@@ -33,15 +42,27 @@ export function pageMetadataElements(
 	}: PageProps,
 	verification: FooterData['verification'] = {},
 ) {
+	const t = stringsForLang(lang);
+	const resolvedAlt = imageAlt ?? t.ogImageAlt;
 	const canonical = canonicalPath ? absoluteUrl(site, canonicalPath) : undefined;
 	const ogImage = absoluteMediaUrl(site, image);
+	const resolvedWidth = imageWidth ?? (image === DEFAULT_OG_IMAGE ? OG_IMAGE_WIDTH : undefined);
+	const resolvedHeight = imageHeight ?? (image === DEFAULT_OG_IMAGE ? OG_IMAGE_HEIGHT : undefined);
 	const documents = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+	const unifiedSchema = graphJsonLd(site, documents);
 	const english = alternates.find((entry) => entry.hreflang === 'en');
+	const ogLocale = ogLocaleFor(lang);
+	const ogLocaleAlternates = [
+		...new Set(
+			alternates
+				.map((entry) => ogLocaleFor(entry.hreflang))
+				.filter((code) => code !== ogLocale),
+		),
+	];
 	return (
 		<>
 			<title>{title}</title>
 			<meta name="description" content={description} />
-			<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 			<meta name="theme-color" content="#f7f1e8" />
 			<link rel="icon" href="/favicon.ico?v=2" sizes="32x32" />
 			<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
@@ -51,7 +72,10 @@ export function pageMetadataElements(
 			{verification?.google ? (
 				<meta name="google-site-verification" content={verification.google} />
 			) : null}
-			{noindex ? <meta name="robots" content="noindex, follow" /> : null}
+			<meta
+				name="robots"
+				content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'}
+			/>
 			{canonical ? <link rel="canonical" href={canonical} /> : null}
 			{alternates.map((entry) => (
 				<link
@@ -81,44 +105,45 @@ export function pageMetadataElements(
 				<meta property="article:modified_time" content={dateString(modifiedTime)} />
 			) : null}
 			<meta property="og:site_name" content="BibleHearth" />
-			<meta property="og:locale" content={lang.replace('-', '_')} />
+			<meta property="og:locale" content={ogLocale} />
+			{ogLocaleAlternates.map((alt) => (
+				<meta key={alt} property="og:locale:alternate" content={alt} />
+			))}
 			<meta property="og:image" content={ogImage} />
-			{image === DEFAULT_OG_IMAGE ? (
-				<meta property="og:image:width" content={String(OG_IMAGE_WIDTH)} />
-			) : null}
-			{image === DEFAULT_OG_IMAGE ? (
-				<meta property="og:image:height" content={String(OG_IMAGE_HEIGHT)} />
-			) : null}
-			<meta property="og:image:alt" content={imageAlt} />
+			{resolvedWidth ? <meta property="og:image:width" content={String(resolvedWidth)} /> : null}
+			{resolvedHeight ? <meta property="og:image:height" content={String(resolvedHeight)} /> : null}
+			<meta property="og:image:alt" content={resolvedAlt} />
 			<meta name="twitter:card" content="summary_large_image" />
 			<meta name="twitter:title" content={title} />
 			<meta name="twitter:description" content={description} />
 			<meta name="twitter:image" content={ogImage} />
-			<meta name="twitter:image:alt" content={imageAlt} />
-			{documents.map((document, i) => (
+			<meta name="twitter:image:alt" content={resolvedAlt} />
+			{unifiedSchema ? (
 				<script
-					key={i}
 					type="application/ld+json"
-					dangerouslySetInnerHTML={{ __html: JSON.stringify(document).replaceAll('<', '\\u003c') }}
+					dangerouslySetInnerHTML={{
+						__html: JSON.stringify(unifiedSchema).replaceAll('<', '\\u003c'),
+					}}
 				/>
-			))}
+			) : null}
 		</>
 	);
 }
 
 export default function PageLayout(props: PageProps) {
 	const { verification } = useFooterData();
+	const t = stringsForLang(props.lang);
 	return (
 		<>
 			<Head>{pageMetadataElements(props, verification)}</Head>
 			<a className="skip-link" href="#content">
-				Skip to content
+				{t.skipToContent}
 			</a>
-			<Header path={props.canonicalPath} />
+			<Header path={props.canonicalPath} activeNav={props.activeNav} lang={props.lang} />
 			<main id="content" className="wrap page">
 				{props.children}
 			</main>
-			<Footer />
+			<Footer lang={props.lang} />
 			<Analytics />
 		</>
 	);

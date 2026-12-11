@@ -1,10 +1,8 @@
 import type { BibleVersion } from '@youversion/platform-core';
 import { editionForSlug } from '../../lib/bible/editions';
-import { truncateWords } from '../../lib/bible/text';
 import { encodedPath, versionPath } from '../../lib/bible/urls';
 import { READER_CACHE_CONTROL, setPageHeaders } from '../../lib/http';
-import { localePath } from '../../lib/i18n/locales';
-import { breadcrumbJsonLd } from '../../lib/seo';
+import { strings } from '../../lib/i18n/strings';
 import {
 	displayAbbreviation,
 	errorStatus,
@@ -54,30 +52,31 @@ export async function loadVersion(context: PageContext) {
 	context.response.status = status;
 	setPageHeaders(context.response, status, READER_CACHE_CONTROL);
 
-	/**
-	 * Our own writing about this translation, where it exists. Absent for a version
-	 * nobody has written up yet, and the page falls back to the book list alone
-	 * rather than to an empty section.
-	 */
 	const edition = locale.prefix ? null : editionForSlug(slug);
+	const t = strings(locale);
 
 	const abbreviation = edition?.abbr ?? (version ? displayAbbreviation(version) : '');
 	const title = version
 		? `${edition?.name ?? (version.localized_title || version.title)} (${abbreviation})`
 		: 'Bible version';
 
-	/**
-	 * The title leads with the translation's name because that is the query, and
-	 * then says what the page answers — this is not another reader page, it is the
-	 * page that tells you whether this is the Bible you should be reading.
-	 */
-	const pageTitle = edition ? `${title} | How It Reads and Who It’s For` : `${title} · BibleHearth`;
+	// Keep edition guide titles within 65 characters so long names (NASB 1995, NIrV) never clip.
+	let pageTitle: string;
+	if (edition) {
+		const full = `${title} | How It Reads and Who It’s For`;
+		const compact = `${abbreviation} Bible Guide | How It Reads & Who It’s For`;
+		pageTitle = full.length <= 65 ? full : compact;
+	} else {
+		pageTitle = `${title} · BibleHearth`;
+	}
+
+	const canonicalPath = versionPath(slug, locale);
 	const breadcrumbs = [
-		{ name: 'BibleHearth', path: localePath(locale, '/') },
-		...(!locale.prefix ? [{ name: 'Versions', path: '/versions' }] : []),
+		{ name: 'BibleHearth', path: '/' },
+		...(!locale.prefix ? [{ name: t.nav.versions, path: '/versions' }] : []),
 		{
 			name: version ? displayAbbreviation(version) : abbreviation,
-			path: versionPath(slug, locale),
+			path: canonicalPath,
 		},
 	];
 
@@ -85,7 +84,8 @@ export async function loadVersion(context: PageContext) {
 		locale,
 		version,
 		slug,
-		index: index ? projectBookList(index) : null,
+		canonicalPath,
+		index: index ? projectBookList(index, slug, locale) : null,
 		status,
 		edition,
 		abbreviation,

@@ -1,32 +1,19 @@
 import { verseAnswerIndex } from '../../lib/answers';
-import { bookStudyPath, chapterBriefIndex } from '../../lib/commentary';
+import { chapterBriefIndex } from '../../lib/commentary';
 import {
 	bookNameForChapter,
-	bookNameFromUsfm,
 	isCanonicalBookSlug,
 	isNumericChapter,
 	isNumericVerse,
 	usfmFromBookSlug,
 	verseUsfm,
 } from '../../lib/bible/usfm';
-import { scriptureToPlainText } from '../../lib/bible/text';
+import { scriptureToPlainText, truncateWords } from '../../lib/bible/text';
 import { adjacentVerse } from '../../lib/bible/verse-navigation';
 import { chapterInRange, isCanonicalBook } from '../../lib/bible/chapters';
-import {
-	absoluteUrl,
-	chapterPath,
-	verseHubPath,
-	versePath,
-	versionPath,
-} from '../../lib/bible/urls';
-import {
-	breadcrumbJsonLd,
-	creativeWorkJsonLd,
-	descriptionWithClause,
-	itemListJsonLd,
-	titleWithClause,
-} from '../../lib/seo';
-import { topicPath, verseTopicIndex } from '../../lib/topics';
+import { verseHubPath } from '../../lib/urls';
+import { descriptionWithClause, titleWithClause } from '../../lib/seo';
+import { verseTopicIndex } from '../../lib/topics';
 import { displayAbbreviation, getBibleIndex } from '../../lib/youversion/api';
 import { loadVerseHub as loadVerseHubData } from '../../lib/youversion/verse-hub';
 import type { PageContext } from '../../lib/page/types';
@@ -60,21 +47,12 @@ export async function loadVerseHub(context: PageContext, loadVerse = loadVerseHu
 	) {
 		return context.notFound();
 	}
-	// Reject padded numbers rather than allowing distinct cache keys for the
-	// same reference. The publisher indexes use the canonical decimal spelling.
 	if (String(Number(chapterId)) !== chapterId || String(Number(verseId)) !== verseId) {
 		return context.notFound();
 	}
 
 	const usfm = verseUsfm(bookUsfm, chapterId, verseId);
 
-	/**
-	 * The one route where the alias was not merely duplicated but unconsolidated:
-	 * `/verse/psa/28/1` and `/verse/psalms/28/1` each pointed their canonical tag
-	 * at themselves, so nothing told a crawler the two were one page. These hubs
-	 * are also the 594 URLs the site actively submits, which made it the worst
-	 * place in the site to leave it.
-	 */
 	if (!isCanonicalBookSlug(bookSlug, bookUsfm)) {
 		const canonical = verseHubPath(usfm);
 		if (canonical) {
@@ -84,7 +62,7 @@ export async function loadVerseHub(context: PageContext, loadVerse = loadVerseHu
 
 	const reference = `${bookNameForChapter(bookUsfm)} ${chapterId}:${verseId}`;
 
-	const [brief, { renderings, status, headers }, chapterBriefs] = await Promise.all([
+	const [brief, { renderings: rawRenderings, status, headers }, chapterBriefs] = await Promise.all([
 		verseBriefFor(usfm),
 		loadVerse(bookUsfm, chapterId, verseId),
 		chapterBriefIndex(),
@@ -103,6 +81,22 @@ export async function loadVerseHub(context: PageContext, loadVerse = loadVerseHu
 		}
 	}
 
+	// Keep only the fields the view needs so unused catalog metadata stays server-side.
+	const renderings = rawRenderings.map(({ slug, version, passage }) => ({
+		slug,
+		version: {
+			id: version.id,
+			abbreviation: version.abbreviation,
+			localized_abbreviation: version.localized_abbreviation,
+			title: version.title,
+			localized_title: version.localized_title,
+			copyright: version.copyright,
+			info: version.info,
+			publisher_url: version.publisher_url,
+		},
+		passage,
+	}));
+
 	const primary = renderings[0];
 	const verseText = primary ? scriptureToPlainText(primary.passage.content) : '';
 
@@ -110,35 +104,20 @@ export async function loadVerseHub(context: PageContext, loadVerse = loadVerseHu
 	const translations = renderings.map((item) => displayAbbreviation(item.version));
 
 	const title = brief
-		? brief.title
+		? (brief.seoTitle ?? brief.title)
 		: renderings.length
 			? titleWithClause(reference, `in ${renderings.length} Translations`, verseText)
 			: `${reference} — Compare Bible Translations`;
 
-	/**
-	 * The verse is what makes this relevant; the list is what makes it different.
-	 *
-	 * Both have to be here. Leading with the verse alone is what four larger sites
-	 * already put in front of this query, and the old string spent its whole budget
-	 * doing exactly that: `truncateWords` was applied to the verse and the tail
-	 * together, so a long verse ate the entire allowance and the reason to click
-	 * never rendered. Isaiah 61:1 ended at "bind up the…" and said nothing about
-	 * translations at all. Bounding the lead separately was the right move, but
-	 * concatenating it with an unbounded reference, abbreviation list, and chapter
-	 * sentence still overran the ~155 characters a result displays — and the
-	 * translations, sitting at the end, were the part the cut hid. The chapter
-	 * sentence is true of every hub and is the first thing dropped; a long
-	 * reference shrinks the lead rather than the list.
-	 */
-	const description =
-		brief?.summary ??
-		descriptionWithClause(
-			verseText,
-			renderings.length
-				? `${reference} side by side in ${renderings.length} translations: ${translations.join(', ')}.`
-				: `Compare ${reference} across Bible translations on BibleHearth.`,
-			renderings.length ? 'Each links to the full chapter.' : '',
-		);
+	const description = brief
+		? truncateWords(brief.summary, 155)
+		: descriptionWithClause(
+				verseText,
+				renderings.length
+					? `${reference} side by side in ${renderings.length} translations: ${translations.join(', ')}.`
+					: `Compare ${reference} across Bible translations on BibleHearth.`,
+				renderings.length ? 'Each links to the full chapter.' : '',
+			);
 
 	const [{ byVerse: topicsByVerse }, { byVerse: answersByVerse }] = await Promise.all([
 		verseTopicIndex(),
@@ -151,8 +130,6 @@ export async function loadVerseHub(context: PageContext, loadVerse = loadVerseHu
 	let nextLink: { href: string; label: string } | null = null;
 	if (primary) {
 		try {
-			// The version index is cached metadata, not a speculative Scripture
-			// fetch. It carries the actual versification and chapter boundaries.
 			const index = await getBibleIndex(primary.version.id);
 			const linkFor = (direction: 'next' | 'previous') => {
 				const neighbor = adjacentVerse(
@@ -172,8 +149,7 @@ export async function loadVerseHub(context: PageContext, loadVerse = loadVerseHu
 			previousLink = linkFor('previous');
 			nextLink = linkFor('next');
 		} catch {
-			// Navigation is optional. An unavailable index must not change the
-			// status of an otherwise readable verse hub or generate guessed links.
+			// Navigation is optional.
 		}
 	}
 

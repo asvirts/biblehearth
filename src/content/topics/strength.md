@@ -80,7 +80,7 @@ misuse: >-
   ordinary work of continuing. These verses also support rest and help. Elijah, at his
   lowest, was given food and sleep before he was given a word.
 faqs:
-  - q: What does Philippians 4:13 really mean?
+  - q: How does Philippians 4:13 fit the Bible's teaching on strength?
     a: >-
       In context Paul is describing contentment, not capability. The surrounding
       verses explain that he has learned to be content whether well fed or in
@@ -101,7 +101,8 @@ related:
 entity:
   name: Strength
   sameAs:
-    - https://www.wikidata.org/wiki/Q5104557
+    - https://www.wikidata.org/wiki/Q208160
+    - https://en.wikipedia.org/wiki/Courage
 sources:
   - naves
   - torreys

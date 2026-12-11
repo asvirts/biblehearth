@@ -1,6 +1,6 @@
 import type { ResourceHandler } from '../../lib/page/types';
 import { versionPath } from '../../lib/bible/urls';
-import { RETRY_AFTER_SECONDS } from '../../lib/http';
+import { NOTFOUND_CACHE_CONTROL, RETRY_AFTER_SECONDS } from '../../lib/http';
 import { localeForCode } from '../../lib/i18n/locales';
 import { bibleSitemapPaths, urlsetXml, xmlResponse } from '../../lib/sitemap';
 import {
@@ -13,16 +13,21 @@ import {
 /**
  * The default licensed Bible edition for one locale.
  *
- * The locale code is stable and unique where translation abbreviations are not:
- * Spanish, Portuguese and European Spanish can all have an `nvi`. Resolving the
- * edition inside the child sitemap keeps those colliding slugs isolated behind
- * their locale prefixes and lets the root index remain entirely upstream-free.
+ * English version landing pages (`/bible/niv`, etc.) live in `sitemap-pages.xml`,
+ * so `/sitemap-locale/en.xml` submits only the books and chapters of NIV and
+ * never duplicates `/bible/niv` across two sitemaps.
  */
 export const GET: ResourceHandler = async ({ params, request, site }) => {
 	const code = params.locale;
 	const locale = code ? localeForCode(code) : null;
 	if (!locale) {
-		return new Response('Not found', { status: 404 });
+		return new Response('Not found', {
+			status: 404,
+			headers: {
+				'Cache-Control': NOTFOUND_CACHE_CONTROL,
+				'X-Robots-Tag': 'noindex',
+			},
+		});
 	}
 
 	try {
@@ -33,17 +38,17 @@ export const GET: ResourceHandler = async ({ params, request, site }) => {
 
 		const slug = versionSlug(version, catalog);
 		const index = await getBibleIndex(version.id);
-		return xmlResponse(
-			urlsetXml(site, [versionPath(slug, locale), ...bibleSitemapPaths(slug, index, locale)]),
-			request,
-		);
+		const paths = locale.prefix
+			? [versionPath(slug, locale), ...bibleSitemapPaths(slug, index, locale)]
+			: bibleSitemapPaths(slug, index, locale);
+		return xmlResponse(urlsetXml(site, paths), request);
 	} catch {
-		// A locale disappearing during an upstream throttle is temporary. Tell a
-		// crawler when to retry rather than returning an empty sitemap and teaching
-		// it that the language has no URLs.
 		return new Response('Sitemap unavailable', {
 			status: 503,
-			headers: { 'Retry-After': String(RETRY_AFTER_SECONDS) },
+			headers: {
+				'Cache-Control': 'no-store',
+				'Retry-After': String(RETRY_AFTER_SECONDS),
+			},
 		});
 	}
 };

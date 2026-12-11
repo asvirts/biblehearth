@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import PageLayout from '../../components/PageLayout';
+import Breadcrumbs from '../../components/Breadcrumbs';
 import { breadcrumbJsonLd, sitePageJsonLd } from '../../lib/seo';
 import { ABOUT_PATH, CONTACT_PATH, EDITORIAL_EMAIL, PRIVACY_PATH } from '../../lib/site';
 import type { loadPrivacy } from '../../loaders/editorial/Privacy';
@@ -27,11 +28,7 @@ export function Privacy(data: Awaited<ReturnType<typeof loadPrivacy>>): ReactEle
 				}),
 			]}
 		>
-			<nav className="crumbs" aria-label="Breadcrumb">
-				<a href="/">Home</a>
-				<span>/</span>
-				<span>Privacy</span>
-			</nav>
+			<Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Privacy' }]} />
 
 			<h1>Privacy Policy</h1>
 
@@ -63,7 +60,10 @@ export function Privacy(data: Awaited<ReturnType<typeof loadPrivacy>>): ReactEle
 						<p>There is no account, no login and no sign-up.</p>
 					</li>
 					<li>
-						<p>There is no newsletter and no email is ever collected.</p>
+						<p>
+							There is no newsletter, mailing list, or web form that collects your email address.
+							We only see an email address if you choose to write to our editorial inbox.
+						</p>
 					</li>
 					<li>
 						<p>
@@ -118,6 +118,7 @@ export function Privacy(data: Awaited<ReturnType<typeof loadPrivacy>>): ReactEle
 								<dd>
 									<a href={processor.policy} rel="nofollow noopener" target="_blank">
 										{processor.policyLabel}
+										<span className="sr-only"> (opens in a new tab)</span>
 									</a>
 								</dd>
 							</div>
@@ -168,12 +169,21 @@ export function Privacy(data: Awaited<ReturnType<typeof loadPrivacy>>): ReactEle
 				<h2>How to stop it</h2>
 				<p>
 					A content blocker will stop all four scripts, and nothing on this site breaks when it
-					does. The pages are rendered on the server and ship almost no JavaScript. With every
-					analytics script blocked, you still get the text, the commentary, and the links. Nothing
-					here detects a blocker, asks you to turn it off, or works less well because one is on.
+					does. Every page is rendered on the server and works completely without JavaScript. With
+					every analytics script blocked, you still get the text, the commentary, and the links.
+					Nothing here detects a blocker, asks you to turn it off, or works less well because one
+					is on.
 				</p>
 				<p>
-					Private or incognito browsing discards the cookies at the end of the session, and clearing
+					BibleHearth honors browser Global Privacy Control (GPC) and Do Not Track (DNT) signals:
+					when either is enabled, Google Analytics stays in denied-storage mode (no cookies) and
+					Microsoft Clarity is not loaded at all. For visitors in the European Economic Area, the
+					United Kingdom, and Switzerland, both Google Analytics and Microsoft Clarity default to
+					cookieless consent-denied mode automatically. A content blocker remains the reliable way
+					to prevent third-party analytics requests completely.
+				</p>
+				<p>
+					Private or incognito browsing discards cookies at the end of the session, and clearing
 					cookies for this site removes them. Google also publishes a{' '}
 					<a
 						href="https://tools.google.com/dlpage/gaoptout"
@@ -181,12 +191,9 @@ export function Privacy(data: Awaited<ReturnType<typeof loadPrivacy>>): ReactEle
 						target="_blank"
 					>
 						browser add-on that opts out of Google Analytics
+						<span className="sr-only"> (opens in a new tab)</span>
 					</a>{' '}
 					across every site that uses it.
-				</p>
-				<p>
-					BibleHearth does not currently respond to Do Not Track or Global Privacy Control signals.
-					A content blocker is the reliable way to prevent these analytics requests.
 				</p>
 			</section>
 

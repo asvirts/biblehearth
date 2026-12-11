@@ -1,26 +1,37 @@
 import type { ReactElement } from 'react';
 import PageLayout from '../../components/PageLayout';
+import Breadcrumbs from '../../components/Breadcrumbs';
 import Figure from '../../components/Figure';
 import { topicPath } from '../../lib/paths';
-import { absoluteUrl } from '../../lib/bible/urls';
-import { breadcrumbJsonLd, itemListJsonLd } from '../../lib/seo';
+import { absoluteUrl } from '../../lib/urls';
+import { breadcrumbJsonLd, collectionPageJsonLd, itemListJsonLd } from '../../lib/seo';
 import type { loadTopicsIndex } from '../../loaders/editorial/TopicsIndex';
 
 export function TopicsIndex(data: Awaited<ReturnType<typeof loadTopicsIndex>>): ReactElement {
 	const { site, topics, names, figure, share } = data;
 	const context = { site: new URL(site) };
+	const description = `Find Bible verses by topic, grouped by theme and explained in context. Browse ${topics.length} topics, including ${names.toLowerCase()}.`;
 	return (
 		<PageLayout
 			title={`Bible Topics | Verses About ${names} and More`}
-			description={`Find Bible verses by topic, grouped by theme and explained in context. Browse ${topics.length} topics, including ${names.toLowerCase()}.`}
+			description={description}
 			canonicalPath="/topics"
+			activeNav="topics"
 			image={share?.image}
+			imageWidth={share?.imageWidth}
+			imageHeight={share?.imageHeight}
 			imageAlt={share?.imageAlt}
 			jsonLd={[
 				breadcrumbJsonLd(context.site, [
 					{ name: 'BibleHearth', path: '/' },
 					{ name: 'Topics', path: '/topics' },
 				]),
+				collectionPageJsonLd({
+					site: context.site,
+					path: '/topics',
+					name: 'Bible Verses by Topic',
+					description,
+				}),
 				itemListJsonLd({
 					name: 'Bible topics',
 					items: topics.map((topic) => ({
@@ -30,11 +41,7 @@ export function TopicsIndex(data: Awaited<ReturnType<typeof loadTopicsIndex>>): 
 				}),
 			]}
 		>
-			<nav className="crumbs" aria-label="Breadcrumb">
-				<a href="/">Home</a>
-				<span>/</span>
-				<span>Topics</span>
-			</nav>
+			<Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Topics' }]} />
 
 			<h1>Bible Verses by Topic</h1>
 			<p className="lede">

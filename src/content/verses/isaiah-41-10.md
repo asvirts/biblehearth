@@ -2,8 +2,34 @@
 usfm: ISA.41.10
 title: "What Does Isaiah 41:10 Mean When It Says Do Not Fear?"
 summary: >-
-  God tells Israel not to fear because he is with his people. The promise of
-  strength and help speaks into a time of danger and the hope of restoration.
+  In Isaiah 41:10, God tells exiled Israel not to fear because he is present with
+  them as their God. He promises to strengthen, help, and uphold them with his
+  righteous right hand—assuring a vulnerable community of his steady support in
+  danger rather than asking them to generate their own courage.
+faqs:
+  - q: Who is God speaking to in Isaiah 41:10?
+    a: >-
+      God is speaking to Israel (named Jacob and God's servant in Isaiah 41:8-9)
+      as a community facing exile, threats, and opposition. Although English
+      translations use singular pronouns, the original address reassures the
+      entire nation of God's faithfulness and coming restoration.
+  - q: What does God's "righteous right hand" mean in Isaiah 41:10?
+    a: >-
+      In Old Testament imagery, the right hand represents power to rescue and
+      act decisively. Calling it righteous links God's strength to his faithful,
+      just character—meaning he uses his power to keep his covenant promises
+      and uphold his people.
+  - q: Is Isaiah 41:10 a promise that Christians will avoid hardship?
+    a: >-
+      No. God gave this promise while Israel faced real enemies and uncertainty.
+      Christians draw comfort from God's faithful character and presence here,
+      not as a guarantee that personal difficulties will disappear, and prayer
+      remains compatible with seeking practical and professional support.
+entity:
+  name: Isaiah 41:10
+  sameAs:
+    - https://www.wikidata.org/wiki/Q16161609
+    - https://en.wikipedia.org/wiki/Isaiah_41
 publishedAt: 2026-10-27
 reviewedAt: 2026-10-27
 sources:

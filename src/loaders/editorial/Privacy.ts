@@ -1,22 +1,14 @@
 import type { PageContext } from '../../lib/page/types';
 import { READER_CACHE_CONTROL, setCacheControl } from '../../lib/http';
-import { breadcrumbJsonLd, sitePageJsonLd } from '../../lib/seo';
-import { ABOUT_PATH, CONTACT_PATH, EDITORIAL_EMAIL, PRIVACY_PATH } from '../../lib/site';
 
 export async function loadPrivacy(context: PageContext) {
 	setCacheControl(context.response, READER_CACHE_CONTROL);
 
 	/*
 	 * The date this policy last changed, kept by hand.
-	 *
-	 * A privacy policy is the one page on this site where a date is load-bearing:
-	 * it is how a reader tells whether what they are reading still describes the
-	 * site. It is not generated from the build, because a build date would move
-	 * every deploy and quietly claim a review that never happened.
-	 *
-	 * Change it when the list of processors below changes — not otherwise.
+	 * Change it when the list of processors or consent behavior below changes.
 	 */
-	const UPDATED = new Date('2026-08-20T00:00:00Z');
+	const UPDATED = new Date('2026-12-11T00:00:00Z');
 	const updatedLabel = UPDATED.toLocaleDateString('en-US', {
 		year: 'numeric',
 		month: 'long',
@@ -26,17 +18,8 @@ export async function loadPrivacy(context: PageContext) {
 
 	const title = 'Privacy Policy · What BibleHearth Measures';
 	const description =
-		'Learn what BibleHearth measures, which analytics services receive visit data, which cookies they set, and how to block them.';
+		'Learn what BibleHearth measures, which analytics services receive visit data, how Google Consent Mode v2 and GPC/DNT are honored, and how to block them.';
 
-	/*
-	 * Every third party that receives anything about a visit, with what it does
-	 * and whether it sets a cookie.
-	 *
-	 * Written out one by one rather than summarised as "we use analytics
-	 * providers", which is the phrasing that lets a policy stay true while telling
-	 * a reader nothing. If a script is added to BaseLayout and not added here,
-	 * this page has become false — that is the point of the list.
-	 */
 	const processors = [
 		{
 			name: 'Vercel',
@@ -54,7 +37,7 @@ export async function loadPrivacy(context: PageContext) {
 			collects:
 				'Page views, referrers, approximate location, and browser and device information, used to see which pages are read and how people arrive.',
 			cookies:
-				'Sets first-party cookies named _ga and _ga_ followed by a property identifier. By default, they can remain for up to two years, longer than any other cookie used on this site.',
+				'BibleHearth configures Google Consent Mode v2 with analytics_storage denied by default for visitors in the European Economic Area, the United Kingdom, and Switzerland, and for any browser sending Global Privacy Control (GPC) or Do Not Track (DNT). Ad storage and personalization are denied everywhere. Where analytics storage is granted outside those regions, GA4 sets first-party cookies named _ga and _ga_ followed by a property identifier.',
 			policy: 'https://policies.google.com/privacy',
 			policyLabel: 'policies.google.com/privacy',
 		},
@@ -62,9 +45,9 @@ export async function loadPrivacy(context: PageContext) {
 			name: 'Microsoft Clarity',
 			role: 'Session replay and heatmaps',
 			collects:
-				'Records pointer movement, clicks, scrolling, and where a reader stopped. This shows whether people reach the end of a chapter study or leave partway through.',
+				'Records pointer movement, clicks, scrolling, and where a reader stopped. This shows whether people reach the end of a chapter study or leave partway through. Clarity is skipped completely when your browser sends Global Privacy Control (GPC) or Do Not Track (DNT).',
 			cookies:
-				'Sets cookies named _clck and _clsk. Clarity applies its own consent mode by default to visitors in the European Economic Area, the United Kingdom, and Switzerland. It sets no cookie for those readers unless the site passes a consent signal; BibleHearth passes none.',
+				'Sets cookies named _clck and _clsk when loaded. Clarity applies its own consent mode by default to visitors in the European Economic Area, the United Kingdom, and Switzerland, setting no cookie for those readers unless the site passes a consent signal; BibleHearth passes none.',
 			policy: 'https://www.microsoft.com/en-us/privacy/privacystatement',
 			policyLabel: 'Microsoft Privacy Statement',
 		},

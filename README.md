@@ -27,7 +27,7 @@ npm run build
 npm run start
 ```
 
-The build first validates the 63 authored Markdown entries, their schema and
+The build first validates the 69 authored Markdown entries, their schema and
 related references. It also copies any credited editorial image assets into
 `public/editorial/`. No Scripture is fetched during the build.
 

@@ -2,8 +2,33 @@
 usfm: MAT.6.24
 title: "What Does Matthew 6:24 Mean About Serving God and Money?"
 summary: >-
-  Jesus says a person cannot serve both God and money as masters. His teaching
-  asks where our deepest loyalty rests and how that loyalty shapes our choices.
+  In Matthew 6:24, Jesus says no one can serve both God and money (or "mammon")
+  as competing masters. Rather than condemning honest income or saving, his
+  Sermon on the Mount teaching confronts divided loyalty and asks whether wealth
+  or God governs a person's trust and daily choices.
+faqs:
+  - q: What is "mammon" in Matthew 6:24?
+    a: >-
+      Mammon is an Aramaic term for wealth, money, and material possessions
+      retained in older translations like the KJV and Amplified Bible. Jesus
+      personifies wealth as a rival master that competes with God for ultimate
+      trust and obedience.
+  - q: Does Matthew 6:24 mean having money or saving is a sin?
+    a: >-
+      No. Jesus is addressing ultimate allegiance, not forbidding jobs, savings,
+      or prudent budgets. The warning targets making wealth the authority you
+      trust and obey above God, crowding out generosity and care for neighbors.
+  - q: Why does Jesus use strong words like "love" and "hate" in Matthew 6:24?
+    a: >-
+      In ancient Jewish idiom, "love" and "hate" often express exclusive loyalty
+      versus secondary preference. Jesus uses the contrast of a servant with two
+      owners to show that when God's priorities and greed collide, one master
+      must win.
+entity:
+  name: Matthew 6:24
+  sameAs:
+    - https://www.wikidata.org/wiki/Q6790022
+    - https://en.wikipedia.org/wiki/Matthew_6:24
 publishedAt: 2026-10-27
 reviewedAt: 2026-10-27
 sources:

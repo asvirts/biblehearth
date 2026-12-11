@@ -104,7 +104,7 @@ faqs:
 related: [hope, trust, strength]
 entity:
   name: Patience
-  sameAs: [https://www.wikidata.org/wiki/Q189460, https://en.wikipedia.org/wiki/Patience]
+  sameAs: [https://www.wikidata.org/wiki/Q12846123, https://en.wikipedia.org/wiki/Patience]
 sources: [naves, torreys, editorial]
 publishedAt: 2026-08-17
 reviewedAt: 2026-08-21

@@ -1,11 +1,16 @@
 import type { ReactElement } from 'react';
 import PageLayout from '../../components/PageLayout';
+import Breadcrumbs from '../../components/Breadcrumbs';
 import Figure from '../../components/Figure';
-import { STUDY_HUB_PATH, bookStudyPath, chapterStudyPath } from '../../lib/paths';
+import {
+	STUDY_HUB_PATH,
+	englishBookStudyPath as bookStudyPath,
+	englishChapterStudyPath as chapterStudyPath,
+} from '../../lib/paths';
 import { bookNameFromUsfm } from '../../lib/bible/usfm';
 import { OLD_TESTAMENT_BOOKS, NEW_TESTAMENT_BOOKS, chapterCount } from '../../lib/bible/chapters';
-import { absoluteUrl } from '../../lib/bible/urls';
-import { breadcrumbJsonLd, itemListJsonLd } from '../../lib/seo';
+import { absoluteUrl } from '../../lib/urls';
+import { breadcrumbJsonLd, collectionPageJsonLd, itemListJsonLd } from '../../lib/seo';
 import { COMMENTARY_SOURCES } from '../../lib/commentary/sources';
 import type { loadStudy } from '../../loaders/editorial/Study';
 
@@ -13,6 +18,7 @@ export function Study(data: Awaited<ReturnType<typeof loadStudy>>): ReactElement
 	const {
 		site,
 		briefs,
+		multilingualBriefs,
 		verseExplanations,
 		title,
 		description,
@@ -27,20 +33,36 @@ export function Study(data: Awaited<ReturnType<typeof loadStudy>>): ReactElement
 			title={title}
 			description={description}
 			canonicalPath={STUDY_HUB_PATH}
+			activeNav="study"
 			image={share?.image}
+			imageWidth={share?.imageWidth}
+			imageHeight={share?.imageHeight}
 			imageAlt={share?.imageAlt}
 			jsonLd={[
 				breadcrumbJsonLd(context.site, [
 					{ name: 'BibleHearth', path: '/' },
 					{ name: 'Bible study', path: STUDY_HUB_PATH },
 				]),
-				itemListJsonLd({
-					name: 'Bible commentary by book',
-					items: [...OLD_TESTAMENT_BOOKS, ...NEW_TESTAMENT_BOOKS].map((id) => ({
-						name: bookNameFromUsfm(id),
-						url: absoluteUrl(context.site, bookStudyPath(id)),
-					})),
+				collectionPageJsonLd({
+					site: context.site,
+					path: STUDY_HUB_PATH,
+					name: 'Bible Commentary and Chapter Studies',
+					description,
 				}),
+				...(briefs.length
+					? [
+							itemListJsonLd({
+								name: 'Original Bible chapter studies',
+								items: briefs.map((brief) => {
+									const [book = '', chapter = '1'] = brief.usfm.split('.');
+									return {
+										name: brief.title,
+										url: absoluteUrl(context.site, chapterStudyPath(book, chapter)),
+									};
+								}),
+							}),
+						]
+					: []),
 				...(verseExplanations.length
 					? [
 							itemListJsonLd({
@@ -52,23 +74,19 @@ export function Study(data: Awaited<ReturnType<typeof loadStudy>>): ReactElement
 							}),
 						]
 					: []),
+				itemListJsonLd({
+					name: 'Bible commentary by book',
+					items: [...OLD_TESTAMENT_BOOKS, ...NEW_TESTAMENT_BOOKS].map((id) => ({
+						name: bookNameFromUsfm(id),
+						url: absoluteUrl(context.site, bookStudyPath(id)),
+					})),
+				}),
 			]}
 		>
-			<nav className="crumbs" aria-label="Breadcrumb">
-				<a href="/">Home</a>
-				<span>/</span>
-				<span>Bible study</span>
-			</nav>
+			<Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Bible study' }]} />
 
 			<h1>Bible Commentary and Chapter Studies</h1>
 
-			{/*
-		The lede says which chapters have a study and which do not, because the
-		page below is two things and a reader who does not know that will click a
-		tile expecting the first and find the second. "Every chapter has a place
-		here. Studies walk through the chapter in order" read as a promise of
-		1,189 studies.
-	*/}
 			<p className="lede">
 				Every chapter of the Bible is here, with notes from three free commentaries and no account
 				or paywall. {writtenSentence} If you are new to the Bible, begin with the Tyndale notes;
@@ -97,6 +115,21 @@ export function Study(data: Awaited<ReturnType<typeof loadStudy>>): ReactElement
 				</section>
 			) : null}
 
+			{multilingualBriefs.length ? (
+				<section>
+					<h2>Chapter studies in Spanish and Portuguese</h2>
+					<ul className="topic-links">
+						{multilingualBriefs.map((item) => (
+							<li key={item.href}>
+								<a href={item.href} hrefLang={item.lang}>
+									{item.title} ({item.endonym})
+								</a>
+							</li>
+						))}
+					</ul>
+				</section>
+			) : null}
+
 			{verseExplanations.length ? (
 				<section>
 					<h2>Verse meanings and context</h2>
@@ -106,10 +139,12 @@ export function Study(data: Awaited<ReturnType<typeof loadStudy>>): ReactElement
 					</p>
 					<div className="version-grid">
 						{verseExplanations.map((explanation) => (
-							<a className="tile" href={explanation.href} key={explanation.href}>
-								{explanation.title}
+							<article className="tile" key={explanation.href}>
+								<h3 className="tile-heading">
+									<a href={explanation.href}>{explanation.title}</a>
+								</h3>
 								<p className="muted">{explanation.summary}</p>
-							</a>
+							</article>
 						))}
 					</div>
 				</section>

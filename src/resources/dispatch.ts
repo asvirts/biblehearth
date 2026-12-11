@@ -7,17 +7,17 @@ import { GET as sitemapCommentary } from './sitemap-commentary.xml';
 import { GET as sitemapPages } from './sitemap-pages.xml';
 import { GET as sitemapTopics } from './sitemap-topics.xml';
 import { GET as sitemapVerses } from './sitemap-verses.xml';
-import { GET as sitemapBible } from './sitemap-bible/[version].xml';
 import { GET as sitemapLocale } from './sitemap-locale/[locale].xml';
 import { GET as llms } from './llms.txt';
 import { GET as chapterMarkdown } from './[book]/[chapter].md';
 import { GET as topicMarkdown } from './topics/[slug].md';
 import { GET as answerMarkdown } from './answers/[slug].md';
+import { GET as verseMarkdown } from './verse/[book]/[chapter]/[verse].md';
 import { GET as read } from './read';
 import { GET as warm } from './api/warm';
 import { GET as i18nSmoke } from './api/i18n-smoke';
 
-const fixed: Readonly<Record<string, ResourceHandler>> = {
+const rootFixed: Readonly<Record<string, ResourceHandler>> = {
 	'/sitemap.xml': sitemapIndex,
 	'/sitemap-answers.xml': sitemapAnswers,
 	'/sitemap-commentary.xml': sitemapCommentary,
@@ -25,40 +25,59 @@ const fixed: Readonly<Record<string, ResourceHandler>> = {
 	'/sitemap-topics.xml': sitemapTopics,
 	'/sitemap-verses.xml': sitemapVerses,
 	'/llms.txt': llms,
-	'/read': read,
 	'/api/warm': warm,
+};
+
+const localizedFixed: Readonly<Record<string, ResourceHandler>> = {
+	'/read': read,
 	'/api/i18n-smoke': i18nSmoke,
 };
 
 type Match = { handler: ResourceHandler; params: Record<string, string> };
 
-/** Resolve resource endpoints after removing a locale prefix, without decoding
- * encoded slashes into new route segments. The destination handlers validate
- * their own decoded parameters and enforce their own index/cache policy. */
+/** Resolve resource endpoints while rejecting locale prefixes on English-only resources. */
 function matchResource(pathname: string): Match | null {
-	const { rest } = splitLocalePath(pathname);
-	if (Object.hasOwn(fixed, rest)) return { handler: fixed[rest]!, params: {} };
-	const patterns: ReadonlyArray<[RegExp, ResourceHandler, string]> = [
-		[/^\/sitemap-bible\/([^/]+)\.xml$/, sitemapBible, 'version'],
-		[/^\/sitemap-locale\/([^/]+)\.xml$/, sitemapLocale, 'locale'],
-		[/^\/topics\/([^/]+)\.md$/, topicMarkdown, 'slug'],
-		[/^\/answers\/([^/]+)\.md$/, answerMarkdown, 'slug'],
-	];
-	for (const [pattern, handler, key] of patterns) {
-		const match = rest.match(pattern);
-		if (match) {
+	const { locale, rest } = splitLocalePath(pathname);
+	if (Object.hasOwn(localizedFixed, rest)) return { handler: localizedFixed[rest]!, params: {} };
+	if (!locale.prefix && Object.hasOwn(rootFixed, rest)) {
+		return { handler: rootFixed[rest]!, params: {} };
+	}
+
+	if (!locale.prefix) {
+		const verseMatch = rest.match(/^\/verse\/([^/]+)\/([^/]+)\/([^/]+)\.md$/);
+		if (verseMatch) {
 			try {
-				return { handler, params: { [key]: decodeURIComponent(match[1]!) } };
+				return {
+					handler: verseMarkdown,
+					params: {
+						book: decodeURIComponent(verseMatch[1]!),
+						chapter: decodeURIComponent(verseMatch[2]!),
+						verse: decodeURIComponent(verseMatch[3]!),
+					},
+				};
 			} catch {
-				// Match the endpoint even with malformed encoding; invalid values are
-				// rejected by the handler instead of becoming an HTML chapter route.
-				return { handler, params: { [key]: '' } };
+				return { handler: verseMarkdown, params: { book: '', chapter: '', verse: '' } };
+			}
+		}
+
+		const patterns: ReadonlyArray<[RegExp, ResourceHandler, string]> = [
+			[/^\/sitemap-locale\/([^/]+)\.xml$/, sitemapLocale, 'locale'],
+			[/^\/topics\/([^/]+)\.md$/, topicMarkdown, 'slug'],
+			[/^\/answers\/([^/]+)\.md$/, answerMarkdown, 'slug'],
+		];
+		for (const [pattern, handler, key] of patterns) {
+			const match = rest.match(pattern);
+			if (match) {
+				try {
+					return { handler, params: { [key]: decodeURIComponent(match[1]!) } };
+				} catch {
+					return { handler, params: { [key]: '' } };
+				}
 			}
 		}
 	}
+
 	if (/^\/[^/]+\/[^/]+\.md$/.test(rest)) {
-		// This handler intentionally uses locals.localePath, which preserves the
-		// original encoding for localized book-name lookup.
 		return { handler: chapterMarkdown, params: {} };
 	}
 	return null;
@@ -75,15 +94,20 @@ export async function dispatchResource(request: Request): Promise<Response> {
 	}
 	const url = new URL(request.url);
 	const match = matchResource(url.pathname);
-	if (!match) return new Response('Not found', { status: 404 });
-	// The scheduled warmer intentionally changes shared cache state and spends
-	// quota. A metadata-only HEAD must never trigger a warming run.
+	if (!match) {
+		return new Response('Not found', {
+			status: 404,
+			headers: {
+				'Cache-Control': 'no-store',
+				'X-Robots-Tag': 'noindex',
+			},
+		});
+	}
 	if (request.method === 'HEAD' && match.handler === warm) {
 		return new Response(null, { status: 405, headers: { Allow: 'GET' } });
 	}
 	const context = buildPageContext(request, match.params);
 	const response = await match.handler(context);
-	// HEAD has identical status and headers to GET without a message body.
 	return request.method === 'HEAD'
 		? new Response(null, {
 				status: response.status,

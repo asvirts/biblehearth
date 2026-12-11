@@ -1,8 +1,6 @@
-import {
-	bookSlugFromUsfm,
-	isNumericChapter,
-	usfmFromBookSlug,
-} from './bible/usfm';
+import { createHash } from 'node:crypto';
+import { hasBook } from './bible/books';
+import { isNumericChapter } from './bible/usfm';
 import {
 	absoluteUrl,
 	bookPath,
@@ -21,15 +19,6 @@ export function versionSitemapPath(versionSlug: string): string {
 	return `/sitemap-bible/${versionSlug}.xml`;
 }
 
-/**
- * One stable child sitemap per locale.
- *
- * The path names the locale rather than its default version. Version slugs come
- * from the upstream catalogue and can collide across languages (`nvi` exists in
- * Spanish and Portuguese), while the locale code is already the site's unique
- * routing identity. It also lets the root sitemap list every language without
- * making 58 upstream calls merely to discover the current abbreviations.
- */
 export function localeSitemapPath(
 	locale: Pick<Locale, 'code'> | string,
 ): string {
@@ -54,26 +43,8 @@ export function pageSitemapPaths(versionSlugs: readonly string[]): string[] {
 	];
 }
 
-/**
- * Books and chapters for one version — deliberately not its verses.
- *
- * Every verse page is a real, routable page and stays crawlable; the question
- * here is only what the site actively submits. A full Bible is roughly 31,000
- * verses, so a per-version verse listing asks Google to fetch more URLs for one
- * translation than the whole rest of the site combined, and each one is a single
- * verse of text that the chapter page already covers better.
- *
- * Verse-level coverage is submitted through `/sitemap-verses.xml` instead: the
- * version-agnostic `/verse/...` hubs, seeded from the curated set in lib/seed.ts.
- * One hub per verse, rather than one per verse per translation.
- *
- * Every crawled URL here is also an upstream passage fetch against a rate-limited
- * app key, which is what makes the distinction operational and not just tidy.
- */
 export function bibleSitemapPaths(
 	versionSlug: string,
-	// Structural rather than the API's own index type, so this module keeps
-	// listing URLs without taking on what fetches them.
 	index: {
 		books: ReadonlyArray<{
 			id: string;
@@ -86,7 +57,7 @@ export function bibleSitemapPaths(
 	const chapters: string[] = [];
 
 	for (const book of index.books) {
-		if (!isRoutableBook(book.id)) {
+		if (!hasBook(locale, book.id)) {
 			continue;
 		}
 
@@ -101,18 +72,25 @@ export function bibleSitemapPaths(
 		}
 	}
 
-	return [...books, ...chapters].slice(0, SITEMAP_URL_LIMIT);
+	return [...new Set([...books, ...chapters])].slice(0, SITEMAP_URL_LIMIT);
 }
+
+export type SitemapAlternate = {
+	hreflang: string;
+	href: string;
+};
 
 /**
  * One entry in a sitemap or a sitemap index.
  *
- * `lastmod` is optional and stays optional on purpose — see
- * `urlsetXmlWithLastmod` for what a fabricated one costs.
+ * `lastmod` is optional and stays optional on purpose. `alternates` emits
+ * `<xhtml:link rel="alternate" hreflang="..." href="..." />` annotations when
+ * a URL has localized equivalents.
  */
 export type SitemapEntry = {
 	path: string;
 	lastmod?: Date;
+	alternates?: readonly SitemapAlternate[];
 };
 
 export function urlsetXml(
@@ -125,46 +103,33 @@ export function urlsetXml(
 	);
 }
 
-/**
- * Urlset carrying a real `<lastmod>`.
- *
- * Only used where the date is genuinely meaningful — topic pages have an
- * editorial review date. Emitting a fabricated or always-now `lastmod` is how
- * sites teach Google to ignore the field entirely, so reader pages deliberately
- * omit it. (BibleGateway's topical sitemap still advertises a 2014 lastmod,
- * which is the opposite failure.)
- *
- * Which is why an entry without a date emits no tag rather than a placeholder,
- * and why a sitemap may honestly be a mix of both: a book study page changes
- * when somebody briefs one of its chapters, and carries that date, while the
- * sixty-five books nobody has written on yet carry none.
- */
 export function urlsetXmlWithLastmod(
 	site: URL | undefined,
 	entries: readonly SitemapEntry[],
 ): string {
-	const urls = uniqueEntries(entries)
-		.map(
-			(entry) =>
-				`  <url>\n    <loc>${escapeXml(absoluteUrl(site, entry.path))}</loc>${lastmodTag(entry.lastmod)}\n  </url>`,
-		)
+	const unique = uniqueEntries(entries);
+	const hasAlternates = unique.some((entry) => (entry.alternates?.length ?? 0) > 0);
+	const xmlns = hasAlternates
+		? 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml"'
+		: 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
+
+	const urls = unique
+		.map((entry) => {
+			const alts = entry.alternates?.length
+				? entry.alternates
+						.map(
+							(alt) =>
+								`\n    <xhtml:link rel="alternate" hreflang="${escapeXml(alt.hreflang)}" href="${escapeXml(absoluteUrl(site, alt.href))}" />`,
+						)
+						.join('')
+				: '';
+			return `  <url>\n    <loc>${escapeXml(absoluteUrl(site, entry.path))}</loc>${lastmodTag(entry.lastmod)}${alts}\n  </url>`;
+		})
 		.join('\n');
 
-	return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+	return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset ${xmlns}>\n${urls}\n</urlset>\n`;
 }
 
-/**
- * The index, whose `lastmod` is the one Google actually acts on.
- *
- * A child sitemap's date is the newest date inside it, which is what the
- * protocol means by the time the sitemap file was modified. It is also the
- * cheapest thing on the site: a crawler that trusts it can skip re-reading a
- * sitemap whose contents have not moved, and every URL it skips re-fetching
- * here is a licensed passage fetch not spent against a rate-limited app key.
- *
- * Children with nothing real to report — the verse hubs, the reader pages —
- * carry no date, on the same terms as the URLs inside them.
- */
 export function sitemapIndexXml(
 	site: URL | undefined,
 	entries: readonly SitemapEntry[],
@@ -179,12 +144,6 @@ export function sitemapIndexXml(
 	return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items}\n</sitemapindex>\n`;
 }
 
-/**
- * The newest of a set of dates, or nothing if the set is empty.
- *
- * `undefined` rather than the epoch or today, so a section with no dated
- * content omits its `lastmod` instead of claiming one.
- */
 export function latestDate(
 	dates: readonly (Date | undefined)[],
 ): Date | undefined {
@@ -197,34 +156,36 @@ export function latestDate(
 	return latest;
 }
 
-/**
- * A sitemap, gzipped only for a client that asked for gzip.
- *
- * `Content-Encoding: gzip` is a promise about the bytes, not a hint: a client
- * that did not offer gzip is entitled to read the body as-is, and one that
- * cannot inflate has no way to recover from a gzipped payload it never
- * requested. The sitemap protocol allows gzipped sitemaps and Googlebot does
- * send `Accept-Encoding: gzip`, so the common case is unchanged — but the
- * uncommon ones are exactly the ones that matter here. `curl` without `--compressed`,
- * a validator, or a hand-written fetch in a webmaster tool all got a file of
- * binary where XML was expected, which reads as a broken sitemap rather than as
- * a negotiation failure.
- *
- * `Vary: Accept-Encoding` is emitted either way, so a cache never serves one
- * variant to a client that needs the other.
- *
- * Pass the route's `request`. Omitting it serves the XML uncompressed, which is
- * the safe default: a caller that forgets loses some bandwidth, not correctness.
- */
+export function weakEtag(body: string): string {
+	return `W/"${createHash('sha256').update(body).digest('base64url').slice(0, 22)}"`;
+}
+
+export function etagMatches(request: Request | undefined, etag: string): boolean {
+	const header = request?.headers.get('if-none-match');
+	if (!header) return false;
+	const normalize = (tag: string) => tag.trim().replace(/^W\//, '');
+	const target = normalize(etag);
+	return header
+		.split(',')
+		.some((candidate) => candidate.trim() === '*' || normalize(candidate) === target);
+}
+
 export async function xmlResponse(
 	body: string,
 	request?: Request,
+	cacheControl: string = SITEMAP_CACHE_CONTROL,
 ): Promise<Response> {
+	const etag = weakEtag(body);
 	const headers = new Headers({
 		'Content-Type': 'application/xml; charset=utf-8',
-		'Cache-Control': SITEMAP_CACHE_CONTROL,
+		'Cache-Control': cacheControl,
+		ETag: etag,
 		Vary: 'Accept-Encoding',
 	});
+
+	if (etagMatches(request, etag)) {
+		return new Response(null, { status: 304, headers });
+	}
 
 	if (!acceptsGzip(request)) {
 		return new Response(body, { headers });
@@ -234,19 +195,6 @@ export async function xmlResponse(
 	return new Response(await gzipUtf8(body), { headers });
 }
 
-/**
- * Whether `Accept-Encoding` permits gzip, per RFC 9110 §12.5.3.
- *
- * A missing header means no preference was stated, and the conservative reading
- * is identity — the protocol permits a server to assume gzip there, but nothing
- * on this site is worth a binary body sent to a client that never mentioned
- * compression.
- *
- * The `q=0` cases are the ones worth spelling out: `gzip;q=0` is an explicit
- * refusal, and `*;q=0` refuses everything not named, so a wildcard cannot be
- * read as blanket permission. `*` with a positive weight does permit gzip when
- * gzip itself is unmentioned.
- */
 function acceptsGzip(request?: Request): boolean {
 	const header = request?.headers.get('accept-encoding');
 	if (!header) {
@@ -274,10 +222,6 @@ function acceptsGzip(request?: Request): boolean {
 	return (weights.get('*') ?? 0) > 0;
 }
 
-function isRoutableBook(bookId: string): boolean {
-	return usfmFromBookSlug(bookSlugFromUsfm(bookId)) !== null;
-}
-
 /** Date-only, which is all a review date knows and all a crawler needs. */
 function lastmodTag(lastmod?: Date): string {
 	return lastmod
@@ -285,12 +229,6 @@ function lastmodTag(lastmod?: Date): string {
 		: '';
 }
 
-/**
- * Entries by normalised path, first occurrence winning.
- *
- * First rather than newest-dated: a duplicate path in a sitemap is a bug in the
- * caller, and silently merging two disagreeing dates would hide it.
- */
 function uniqueEntries(entries: readonly SitemapEntry[]): SitemapEntry[] {
 	const seen = new Set<string>();
 	const unique: SitemapEntry[] = [];

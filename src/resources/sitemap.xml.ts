@@ -1,7 +1,7 @@
 import type { ResourceHandler } from '../lib/page/types';
 import { listAnswers } from '../lib/answers';
 import { briefedChapters } from '../lib/commentary';
-import { DEFAULT_LOCALE, LOCALES } from '../lib/i18n/locales';
+import { DEFAULT_LOCALE, LOCALES, type Locale } from '../lib/i18n/locales';
 import {
 	latestDate,
 	localeSitemapPath,
@@ -12,78 +12,63 @@ import {
 import { listTopics } from '../lib/topics';
 import { listVerseBriefs } from '../lib/verse-briefs';
 
-/**
- * The newest review date behind each child sitemap.
- *
- * Read from the same collections the children list, so a date here cannot
- * describe a sitemap whose contents disagree with it. Nothing upstream is
- * touched: these are the already-loaded content collections, which is what
- * makes it affordable to compute on a route that must always answer.
- *
- * `pages` borrows the brief date because `/study` is the only URL in that
- * sitemap whose content moves — the rest are hand-written pages whose edits
- * live in git, where nothing at runtime can see them. A page sitemap that
- * claimed the deploy time instead would be reporting "everything changed"
- * on every deploy, which is the fabricated lastmod the whole file avoids.
- *
- * English briefs only, and that is the same rule `sitemap-pages.xml` applies to
- * `/study` itself: it is the English hub, so a Portuguese brief does not change
- * it. The commentary sitemap, which lists every locale's briefs, takes the newest
- * of all of them.
- */
-async function childLastmods(): Promise<Record<string, Date | undefined>> {
+async function sitemapInventory(): Promise<{
+	lastmods: Record<string, Date | undefined>;
+	briefedLocales: Locale[];
+}> {
 	const [topics, answers, englishBriefs, briefsPerLocale, verses] = await Promise.all([
 		listTopics(),
 		listAnswers(),
 		briefedChapters(DEFAULT_LOCALE),
-		Promise.all(LOCALES.map((locale) => briefedChapters(locale))),
+		Promise.all(LOCALES.map(async (locale) => ({ locale, briefs: await briefedChapters(locale) }))),
 		listVerseBriefs(),
 	]);
 
-	const briefs = latestDate(briefsPerLocale.flat().map((chapter) => chapter.reviewedAt));
+	const briefs = latestDate(
+		briefsPerLocale.flatMap(({ briefs: list }) => list.map((chapter) => chapter.reviewedAt)),
+	);
+	const verseDates = verses.map(({ data }) => data.reviewedAt);
 
 	return {
-		'/sitemap-pages.xml': latestDate(englishBriefs.map((chapter) => chapter.reviewedAt)),
-		'/sitemap-topics.xml': latestDate(topics.map((topic) => topic.data.reviewedAt)),
-		'/sitemap-answers.xml': latestDate(answers.map((answer) => answer.data.reviewedAt)),
-		'/sitemap-commentary.xml': briefs,
-		'/sitemap-verses.xml': latestDate(verses.map(({ data }) => data.reviewedAt)),
+		briefedLocales: briefsPerLocale
+			.filter(({ briefs: list }) => list.length > 0)
+			.map(({ locale }) => locale),
+		lastmods: {
+			'/sitemap-pages.xml': latestDate([
+				...englishBriefs.map((chapter) => chapter.reviewedAt),
+				...verseDates,
+			]),
+			'/sitemap-topics.xml': latestDate(topics.map((topic) => topic.data.reviewedAt)),
+			'/sitemap-answers.xml': latestDate(answers.map((answer) => answer.data.reviewedAt)),
+			'/sitemap-commentary.xml': briefs,
+			'/sitemap-verses.xml': latestDate(verseDates),
+		},
 	};
 }
 
 export const GET: ResourceHandler = async ({ request, site }) => {
-	/**
-	 * One default licensed Bible edition for every locale.
-	 *
-	 * The root index names stable locale sitemaps rather than looking up 58
-	 * version slugs here. That keeps this route independent of the upstream API:
-	 * a throttle can postpone one language's child sitemap, but it cannot erase
-	 * every language from the index Google already knows.
-	 *
-	 * This does not submit the other editions a locale may carry. One edition per
-	 * language is the bounded expansion the locale registry promises; adding all
-	 * translations would multiply the same chapter inventory without adding a
-	 * language.
-	 */
-	const localeSitemaps = LOCALES.map(localeSitemapPath);
-
-	// A missing date costs a crawler one wasted re-read; a failed index costs
-	// days of backoff. So this degrades to no dates rather than to no sitemap.
 	let lastmods: Record<string, Date | undefined> = {};
+	let briefedLocales: Locale[] = [DEFAULT_LOCALE];
 	try {
-		lastmods = await childLastmods();
+		({ lastmods, briefedLocales } = await sitemapInventory());
 	} catch {
 		lastmods = {};
 	}
 
+	/**
+	 * Only locales that carry original BibleHearth writing enter the sitemap
+	 * index. Submitting ~60,000 pure syndicated Scripture pages for 55 unbriefed
+	 * languages dilutes original-content signals and spends metered passage
+	 * quota. As soon as a new language ships its first chapter brief, its locale
+	 * sitemap appears here automatically.
+	 */
+	const localeSitemaps = briefedLocales.map(localeSitemapPath);
+
 	const children: SitemapEntry[] = [
-		// None of these touch the upstream, so they survive a throttle.
 		{ path: '/sitemap-pages.xml' },
 		{ path: '/sitemap-topics.xml' },
 		{ path: '/sitemap-answers.xml' },
 		{ path: '/sitemap-commentary.xml' },
-		// Curated seed set plus original explanations. Only authored explanations
-		// have review dates; licensed Scripture is not dated as a content change.
 		{ path: '/sitemap-verses.xml' },
 		...localeSitemaps.map((path) => ({ path })),
 	];

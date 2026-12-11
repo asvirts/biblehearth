@@ -90,7 +90,7 @@ faqs:
 related: [friendship, depression, peace]
 entity:
   name: Loneliness
-  sameAs: [https://www.wikidata.org/wiki/Q1152570, https://en.wikipedia.org/wiki/Loneliness]
+  sameAs: [https://www.wikidata.org/wiki/Q223270, https://en.wikipedia.org/wiki/Loneliness]
 sources: [naves, torreys, editorial]
 publishedAt: 2026-08-17
 reviewedAt: 2026-08-21

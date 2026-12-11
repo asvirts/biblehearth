@@ -1,20 +1,12 @@
 import type { ChapterCommentary } from '../lib/commentary/api';
 import { attributionLine } from '../lib/commentary/sources';
 import { bookSlugFromUsfm } from '../lib/bible/usfm';
+
 type Props = {
 	entry: ChapterCommentary;
 	bookUsfm: string;
 	chapterId: string;
-	/** Human reference for headings: "Genesis 1". */
 	reference: string;
-	/**
-	 * Whether the notes start expanded. Tyndale does; the 1706 and 1871 sources
-	 * do not. Three full commentaries opened at once is a wall of text that
-	 * teaches a new reader to scroll past all of it, and the two older voices are
-	 * the ones that punish an unprepared reader hardest. Collapsed is still
-	 * indexed — the markup is in the page either way — so nothing is traded away
-	 * for the calmer first impression.
-	 */
 	expanded?: boolean;
 };
 
@@ -26,9 +18,9 @@ export default function CommentarySourceBlock(props: Props) {
 	return (
 		<>
 			<section className="commentary-source" id={`notes-${source.id}`}>
-				<h2>
+				<h3>
 					{source.name} on {reference}
-				</h2>
+				</h3>
 				<p className="source-byline">{source.byline}</p>
 				<p className="source-about">{source.about}</p>
 
@@ -47,7 +39,7 @@ export default function CommentarySourceBlock(props: Props) {
 
 					{introduction ? (
 						<div className="commentary-intro">
-							<h3>What this chapter is doing</h3>
+							<h4>What this chapter is doing</h4>
 							{introduction.map((paragraph, i) => (
 								<p key={i} dangerouslySetInnerHTML={{ __html: paragraph }} />
 							))}
@@ -56,13 +48,13 @@ export default function CommentarySourceBlock(props: Props) {
 
 					{notes.map((note, i) => (
 						<div key={i} className="commentary-note">
-							<h3>
+							<h4>
 								{note.verse > 0 ? (
 									<a href={`/verse/${bookSlug}/${chapterId}/${note.verse}`}>Verse {note.verse}</a>
 								) : (
 									'On this chapter'
 								)}
-							</h3>
+							</h4>
 							{note.paragraphs.map((paragraph, i) => (
 								<p key={i} dangerouslySetInnerHTML={{ __html: paragraph }} />
 							))}
@@ -70,18 +62,16 @@ export default function CommentarySourceBlock(props: Props) {
 					))}
 				</details>
 
-				{/* Attribution sits with the text it covers, not on a credits page a reader
-	    would have to go looking for. For Tyndale this is a licence obligation;
-	    for the public-domain sources it is simply how you tell a reader they are
-	    reading a voice from 1706 rather than ours. */}
 				<p className="commentary-attribution">
 					{attributionLine(source)}{' '}
 					<a href={source.license.url} rel="license nofollow noopener" target="_blank">
 						{source.license.name}
+						<span className="sr-only"> (opens in a new tab)</span>
 					</a>
 					{' · '}
 					<a href={source.homepage} rel="nofollow noopener" target="_blank">
-						Read the original
+						Read {source.name} at the source
+						<span className="sr-only"> (opens in a new tab)</span>
 					</a>
 				</p>
 			</section>

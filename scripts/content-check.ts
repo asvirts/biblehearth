@@ -21,6 +21,24 @@ async function copyEditorialAssets(source: string, destination: string): Promise
 	return copied;
 }
 
+const RAW_MARKDOWN_EMPHASIS = /(^|[\s("“‘])\*[^*\s](?:[^*]*[^*\s])?\*(?=$|[\s.,;:!?)"”’])/u;
+
+function findRawMarkdown(value: unknown, trail: string, hits: string[]): void {
+	if (typeof value === 'string') {
+		if (RAW_MARKDOWN_EMPHASIS.test(value)) hits.push(trail);
+		return;
+	}
+	if (Array.isArray(value)) {
+		value.forEach((item, index) => findRawMarkdown(item, `${trail}[${index}]`, hits));
+		return;
+	}
+	if (value && typeof value === 'object' && !(value instanceof Date)) {
+		for (const [key, nested] of Object.entries(value)) {
+			findRawMarkdown(nested, `${trail}.${key}`, hits);
+		}
+	}
+}
+
 async function main() {
 	const [topics, answers, chapters, verses] = await Promise.all([
 		getCollection('topics'),
@@ -28,6 +46,30 @@ async function main() {
 		getCollection('chapters'),
 		listVerseBriefs(),
 	]);
+	const rawMarkdownHits: string[] = [];
+	const duplicateSameAs: string[] = [];
+	for (const [label, entries] of [
+		['topics', topics],
+		['answers', answers],
+		['chapters', chapters],
+		['verses', verses],
+	] as const) {
+		for (const entry of entries) {
+			findRawMarkdown(entry.data, `${label}/${entry.id}`, rawMarkdownHits);
+			const sameAs = (entry.data as { entity?: { sameAs?: string[] } }).entity?.sameAs ?? [];
+			if (new Set(sameAs).size !== sameAs.length) {
+				duplicateSameAs.push(`${label}/${entry.id}`);
+			}
+		}
+	}
+	if (rawMarkdownHits.length) {
+		throw new Error(
+			`Raw markdown emphasis in plain-text frontmatter fields (renders literal asterisks in HTML/JSON-LD): ${rawMarkdownHits.join(', ')}`,
+		);
+	}
+	if (duplicateSameAs.length) {
+		throw new Error(`Duplicate entity.sameAs URLs: ${duplicateSameAs.join(', ')}`);
+	}
 	const refs: CollectionReference<'topics'>[] = [
 		...topics.flatMap((topic) => topic.data.related),
 		...answers.flatMap((answer) => answer.data.relatedTopics),

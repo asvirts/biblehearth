@@ -99,7 +99,7 @@ themes:
 glossary:
   - term: Advocate
     plain: >-
-      The Greek word *parakletos* describes someone called alongside to help or speak
+      The Greek word parakletos describes someone called alongside to help or speak
       on another's behalf. Translations use Advocate, Helper, Comforter, or Counselor.
       By promising "another" Advocate, Jesus connects the Spirit's ministry with his
       own care for the disciples.
@@ -184,7 +184,7 @@ faqs:
       describes asking three times for something and receiving a different answer.
   - q: Who is the Helper or Paraclete Jesus promised?
     a: >-
-      Jesus identifies the Helper as the Holy Spirit in verse 26. *Parakletos* means
+      Jesus identifies the Helper as the Holy Spirit in verse 26. Parakletos means
       someone called alongside to help or advocate, which explains the varied English
       translations. The Spirit will continue Jesus' care, stay with the disciples
       forever, teach them, and live in them.

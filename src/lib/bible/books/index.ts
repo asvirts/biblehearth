@@ -77,6 +77,12 @@ function indexFor(locale: Locale): LocaleIndex | null {
 				bySlug.set(slug, book);
 			}
 		}
+		for (const [alias, id] of Object.entries(BOOK_ALIASES[locale.code] ?? {})) {
+			const book = table.find((entry) => entry.usfm === id);
+			if (book && !bySlug.has(alias)) {
+				bySlug.set(alias, book);
+			}
+		}
 
 		cached = {
 			books: table,
@@ -131,6 +137,12 @@ const SEARCH_SLUG: Partial<Record<string, Partial<Record<string, string>>>> = {
 	'pt-pt': { PSA: 'salmo' },
 	ru: { PSA: 'псалом' },
 	ro: { PSA: 'psalmul' },
+};
+
+/** Common alternate spellings that resolve and 301 to the canonical book slug. */
+const BOOK_ALIASES: Partial<Record<string, Partial<Record<string, string>>>> = {
+	es: { salmos: 'PSA' },
+	'es-es': { salmos: 'PSA' },
 };
 
 export function bookSlug(locale: Locale, usfm: string): string {
@@ -236,6 +248,7 @@ const CHAPTER_FORM: Partial<Record<string, Partial<Record<string, string>>>> = {
 	en: { PSA: 'Psalm' },
 	fr: { PSA: 'Psaume' },
 	pt: { PSA: 'Salmo' },
+	'pt-pt': { PSA: 'Salmo' },
 
 	/**
 	 * Russian and Romanian, added on the evidence of what people search.

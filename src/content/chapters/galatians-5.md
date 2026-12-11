@@ -28,7 +28,7 @@ outline:
     heading: Freedom serves others through love
     note: >-
       Freedom doesn't grant permission for self-indulgence. Paul tells free
-      people to serve one another and summarizes the law as "love your neighbour
+      people to serve one another and summarizes the law as "love your neighbor
       as yourself". Verse 15 describes the Galatians biting and devouring one
       another.
   - verses: "16-18"
@@ -159,7 +159,7 @@ faqs:
       It is the character Paul says grows in a person who lives by God's Spirit,
       set out in Galatians 5:22-23 with nine words: love, joy, peace, patience,
       kindness, goodness, faithfulness, gentleness and self-control. He puts it
-      directly against the "acts of the flesh" in the verses above, a list of
+      directly against the "acts of the flesh" listed in Galatians 5:19-21, a list of
       behaviors produced by human nature left to itself. The contrast concerns
       both conduct and source. The fruit appears in a life shaped by God's Spirit.
   - q: Why is the fruit of the Spirit singular and not fruits?

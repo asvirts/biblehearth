@@ -70,7 +70,7 @@ misuse: >-
   a way of preserving dignity in labor they didn't choose. It isn't an employer's
   productivity mandate, and the Sabbath command rules out unlimited effort.
   Second Thessalonians 3:10 is another common weapon. Paul writes
-  about those *unwilling* to work in a specific community that had downed tools
+  about those unwilling to work in a specific community that had downed tools
   awaiting the second coming, and applying it to people who cannot work, or
   cannot find work, inverts a body of Scripture that is fiercely protective of
   the poor.
@@ -91,7 +91,7 @@ faqs:
 related: [money, patience, strength]
 entity:
   name: Work
-  sameAs: [https://www.wikidata.org/wiki/Q11660]
+  sameAs: [https://www.wikidata.org/wiki/Q268378, https://en.wikipedia.org/wiki/Work_(human_activity)]
 sources: [naves, torreys, editorial]
 publishedAt: 2026-08-17
 reviewedAt: 2026-08-21

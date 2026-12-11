@@ -98,7 +98,7 @@ related:
 entity:
   name: Grief
   sameAs:
-    - https://www.wikidata.org/wiki/Q192909
+    - https://www.wikidata.org/wiki/Q1026040
     - https://en.wikipedia.org/wiki/Grief
 sources:
   - naves

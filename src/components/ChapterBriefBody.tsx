@@ -4,7 +4,7 @@ import Passage from './Passage';
 import Figure from './Figure';
 import type { ChapterBrief } from '../lib/commentary';
 import { displayChapterNumber } from '../lib/bible/psalms';
-import { localeReference } from '../lib/bible/refs';
+import { formatReference } from '../lib/bible/refs-core';
 import { bookSlugFromUsfm } from '../lib/bible/usfm';
 import { topicPath } from '../lib/topics/paths';
 import type { EditorialFigure } from '../lib/images/types';
@@ -34,6 +34,8 @@ type Props = {
 	 * everything else on this component comes from the brief itself, which is
 	 * already in the right language because it is a separate file per locale.
 	 */
+	/** Preformatted localized labels for `keyVerses`, keyed by USFM. */
+	keyVerseLabels?: Readonly<Record<string, string>>;
 	locale?: Locale;
 };
 
@@ -45,6 +47,7 @@ export default function ChapterBriefBody(props: Props) {
 		relatedTopics,
 		firstSourceAnchor,
 		hasFullText = false,
+		keyVerseLabels,
 		locale = DEFAULT_LOCALE,
 	} = props;
 	const { data } = brief;
@@ -136,15 +139,10 @@ export default function ChapterBriefBody(props: Props) {
 							book && chapter && first
 								? `/verse/${bookSlugFromUsfm(book)}/${chapter}/${first}`
 								: null;
+						const label = keyVerseLabels?.[verse.usfm] ?? formatReference(verse.usfm);
 						return (
 							<article className="verse-card" key={verse.usfm}>
-								<h3>
-									{href ? (
-										<a href={href}>{localeReference(locale, verse.usfm)}</a>
-									) : (
-										localeReference(locale, verse.usfm)
-									)}
-								</h3>
+								<h3>{href ? <a href={href}>{label}</a> : label}</h3>
 								{passage ? <Passage html={passage.content} /> : null}
 								<p className="gloss">{verse.why}</p>
 							</article>

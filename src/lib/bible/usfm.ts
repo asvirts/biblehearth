@@ -173,7 +173,7 @@ export function chapterBookTitle(
 }
 
 export function usfmFromBookSlug(slug: string): string | null {
-	const exact = bySlug.get(slug);
+	const exact = bySlug.get(slug) ?? bySlug.get(slug.toLowerCase());
 	if (exact) {
 		return exact.usfm;
 	}
@@ -210,11 +210,11 @@ export function isIntroChapter(chapterId: string): boolean {
 }
 
 export function isNumericChapter(chapterId: string): boolean {
-	return /^\d+$/.test(chapterId);
+	return /^[1-9]\d*$/.test(chapterId);
 }
 
 export function isNumericVerse(verseId: string): boolean {
-	return /^\d+$/.test(verseId);
+	return /^[1-9]\d*$/.test(verseId);
 }
 
 export function isSafeSlug(value: string): boolean {

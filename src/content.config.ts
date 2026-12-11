@@ -52,6 +52,7 @@ const topics = defineCollection({
 		z.object({
 			/** "Anxiety" — the entity, not the query string. */
 			title: z.string().min(2).max(60),
+			seoTitle: z.string().min(25).max(60).optional(),
 			figure: editorialFigureSchema(image).optional(),
 			/** Query variants; powers related-topic matching and internal search. */
 			aliases: z.array(z.string()).default([]),
@@ -128,9 +129,12 @@ const answers = defineCollection({
 		z.object({
 			/** The <h1>, phrased as the query. "Who Are the Sons of God in Genesis 6?" */
 			question: z.string().min(10).max(110),
+			seoTitle: z.string().min(25).max(60).optional(),
 			figure: editorialFigureSchema(image).optional(),
 			/** "Sons of God in Genesis 6" — for cards, breadcrumbs, and back-links. */
 			label: z.string().min(4).max(60),
+			/** Optional phrase used in "Common questions about {faqSubject}". */
+			faqSubject: z.string().min(2).max(70).optional(),
 			/** Other phrasings of the same question this page is meant to answer. */
 			aliases: z.array(z.string()).default([]),
 			/**
@@ -357,18 +361,46 @@ const chapters = defineCollection({
 const verses = defineCollection({
 	loader: glob({ pattern: '*.md', base: './src/content/verses' }),
 	schema: () =>
-		z.object({
-			usfm: z.string().regex(/^[A-Z0-9]{3}\.\d+\.\d+$/),
-			title: z.string().min(25).max(95),
-			summary: z.string().min(120).max(320),
-			sources: z
-				.array(z.object({ title: z.string().min(5), url: z.string().url() }))
-				.min(2)
-				.max(4),
-			publishedAt: z.coerce.date(),
-			reviewedAt: z.coerce.date(),
-			draft: z.boolean().default(false),
-		}),
+		z
+			.object({
+				usfm: z.string().regex(/^[A-Z0-9]{3}\.\d+\.\d+$/),
+				title: z.string().min(25).max(95),
+				seoTitle: z.string().min(25).max(60).optional(),
+				summary: z.string().min(120).max(450),
+				faqs: z
+					.array(
+						z.object({
+							q: z.string().min(10).max(150),
+							a: z.string().min(100).max(800),
+						}),
+					)
+					.max(6)
+					.default([]),
+				entity: z
+					.object({
+						name: z.string(),
+						sameAs: z.array(z.string().url()).default([]),
+					})
+					.optional(),
+				sources: z
+					.array(z.object({ title: z.string().min(5), url: z.string().url() }))
+					.min(2)
+					.max(4),
+				publishedAt: z.coerce.date(),
+				reviewedAt: z.coerce.date(),
+				draft: z.boolean().default(false),
+			})
+			.superRefine((verse, ctx) => {
+				if (!verse.seoTitle && verse.title.length > 60) {
+					ctx.addIssue({
+						code: z.ZodIssueCode.custom,
+						path: ['seoTitle'],
+						message:
+							`title is ${verse.title.length} characters, which is too long for a ` +
+							'<title> (Bing errors past 65). Add a seoTitle of 25-60 characters.',
+					});
+				}
+			}),
 });
 
 export const collections = { topics, answers, chapters, verses };

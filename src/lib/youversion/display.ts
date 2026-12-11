@@ -19,8 +19,8 @@ export function versionSlug(
 	return collisions.length > 1 ? `${abbreviation}-${version.id}` : abbreviation;
 }
 
-export function readableChapters(book: {
-	chapters?: ReadonlyArray<{ id: string; title: string }>;
-}) {
+export function readableChapters<T extends { id: string; title: string }>(book: {
+	chapters?: ReadonlyArray<T>;
+}): T[] {
 	return (book.chapters ?? []).filter((chapter) => isNumericChapter(chapter.id));
 }

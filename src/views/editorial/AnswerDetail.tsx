@@ -1,15 +1,15 @@
 import type { ReactElement } from 'react';
 import { Fragment } from 'react';
 import PageLayout from '../../components/PageLayout';
+import Breadcrumbs from '../../components/Breadcrumbs';
 import Figure from '../../components/Figure';
 import Passage from '../../components/Passage';
 import CopyrightNotice from '../../components/CopyrightNotice';
 import StatusMessage from '../../components/StatusMessage';
-import { answerPath, topicPath } from '../../lib/paths';
-import { displayAbbreviation } from '../../lib/bible/version-display';
-import { formatReference } from '../../lib/bible/refs';
+import { answerFaqHeading, answerPath, topicPath } from '../../lib/paths';
+import { formatReference } from '../../lib/bible/refs-core';
 import { bookSlugFromUsfm } from '../../lib/bible/usfm';
-import { absoluteUrl, chapterPath } from '../../lib/bible/urls';
+import { absoluteUrl, englishChapterPath as chapterPath } from '../../lib/urls';
 import { breadcrumbJsonLd, articleJsonLd, faqJsonLd, itemListJsonLd } from '../../lib/seo';
 import { articleShareFields } from '../../lib/images/og';
 import type { EditorialFigure } from '../../lib/images/types';
@@ -22,6 +22,7 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 		anchor,
 		views,
 		version,
+		versionAbbreviation,
 		readerSlug,
 		passages,
 		degraded,
@@ -53,8 +54,11 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 			title={title}
 			description={description}
 			canonicalPath={canonicalPath}
+			activeNav="answers"
 			markdown
 			image={share?.image}
+			imageWidth={share?.imageWidth}
+			imageHeight={share?.imageHeight}
 			imageAlt={share?.imageAlt}
 			ogType="article"
 			publishedTime={answer.data.publishedAt}
@@ -70,6 +74,7 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 					path: canonicalPath,
 					headline,
 					description,
+					inLanguage: 'en',
 					datePublished: answer.data.publishedAt,
 					dateModified: answer.data.reviewedAt,
 					about: answer.data.entity,
@@ -85,13 +90,13 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 				...(answer.data.faqs.length ? [faqJsonLd(answer.data.faqs)] : []),
 			]}
 		>
-			<nav className="crumbs" aria-label="Breadcrumb">
-				<a href="/">Home</a>
-				<span>/</span>
-				<a href="/answers">Answers</a>
-				<span>/</span>
-				<span>{answer.data.label}</span>
-			</nav>
+			<Breadcrumbs
+				items={[
+					{ label: 'Home', href: '/' },
+					{ label: 'Answers', href: '/answers' },
+					{ label: answer.data.label },
+				]}
+			/>
 
 			<h1>{headline}</h1>
 
@@ -116,7 +121,7 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 				<p className="muted">
 					<a href={anchorChapterHref}>
 						Read {anchorChapterReference}
-						{version ? ` in ${displayAbbreviation(version)}` : ''}
+						{versionAbbreviation ? ` in ${versionAbbreviation}` : ''}
 					</a>
 				</p>
 				<p className="muted">
@@ -135,6 +140,29 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 			</section>
 
 			<h2 id="views">The {views.length} main readings, compared</h2>
+
+			<div className="table-wrap">
+				<table className="comparison-table">
+					<thead>
+						<tr>
+							<th scope="col">Reading</th>
+							<th scope="col">Core claim</th>
+							<th scope="col">Key passages</th>
+						</tr>
+					</thead>
+					<tbody>
+						{views.map((view) => (
+							<tr key={view.id}>
+								<td>
+									<a href={`#${view.id}`}>{view.name}</a>
+								</td>
+								<td>{view.claim}</td>
+								<td>{view.verses.map((v) => formatReference(v.usfm)).join(', ')}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
 
 			{views.map((view) => (
 				<section className="answer-view" id={view.id} key={view.id}>
@@ -182,9 +210,7 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 
 			{answer.data.faqs.length ? (
 				<section className="topic-faq">
-					{/* No .toLowerCase() here: the label is a proper-noun phrase
-				    ("Sons of God in Genesis 6"), not a common noun like a topic. */}
-					<h2>Common questions about the {answer.data.label}</h2>
+					<h2>{answerFaqHeading(answer.data)}</h2>
 					{answer.data.faqs.map((faq) => (
 						<div className="faq-item" key={faq.q}>
 							<h3>{faq.q}</h3>
@@ -197,8 +223,8 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 			<section className="answer-elsewhere">
 				<h2>Every passage cited on this page</h2>
 				<ul className="topic-links">
-					{citedRefs.map((usfm, index) => (
-						<li key={`${usfm}:${index}`}>
+					{citedRefs.map((usfm) => (
+						<li key={usfm}>
 							<a href={readerHref(usfm)}>{formatReference(usfm)}</a>
 						</li>
 					))}
@@ -225,15 +251,15 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 				</section>
 			) : null}
 
-			<footer className="topic-provenance">
+			<aside className="topic-provenance">
 				<p className="muted">
 					Updated {reviewed}. Published by <a href="/about#who-runs-this">BibleHearth</a>. This page
 					presents the main readings of a disputed passage, along with the evidence and objections
-					attached to each one. It is written as a non-denominational explainer.
+					attached to each one. It is written as a non-denominational explainer.{' '}
 					<a href="/about#editorial-process">How our studies are prepared</a>.
 				</p>
 				{version ? <CopyrightNotice version={version} /> : null}
-			</footer>
+			</aside>
 		</PageLayout>
 	);
 }

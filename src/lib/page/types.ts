@@ -18,9 +18,12 @@ export type PageProps = {
 	noindex?: boolean;
 	lang?: string;
 	dir?: 'ltr' | 'rtl';
+	activeNav?: 'study' | 'topics' | 'answers' | 'versions';
 	alternates?: { hreflang: string; href: string }[];
 	markdown?: boolean;
 	image?: string;
+	imageWidth?: number;
+	imageHeight?: number;
 	imageAlt?: string;
 	prev?: string;
 	next?: string;

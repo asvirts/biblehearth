@@ -5,12 +5,6 @@ const ALLOWED_TAGS = new Set([
 	'br',
 	'div',
 	'em',
-	'h1',
-	'h2',
-	'h3',
-	'h4',
-	'h5',
-	'h6',
 	'hr',
 	'i',
 	'li',
@@ -28,6 +22,9 @@ const ALLOWED_TAGS = new Set([
 	'tr',
 	'ul',
 ]);
+
+/** Third-party passage headings are demoted so provider markup cannot break page hierarchy. */
+const HEADING_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
 
 const VOID_TAGS = new Set(['br', 'hr']);
 const GLOBAL_ATTRS = new Set(['class']);
@@ -122,10 +119,11 @@ export function sanitizePassageHtml(html: string): string {
 			continue;
 		}
 
-		const tag = match[1]?.toLowerCase();
-		if (!tag || !ALLOWED_TAGS.has(tag)) {
+		const rawTag = match[1]?.toLowerCase();
+		if (!rawTag || (!ALLOWED_TAGS.has(rawTag) && !HEADING_TAGS.has(rawTag))) {
 			continue;
 		}
+		const tag = HEADING_TAGS.has(rawTag) ? 'p' : rawTag;
 
 		const isClose = match[0].startsWith('</');
 		if (isClose) {
@@ -136,8 +134,7 @@ export function sanitizePassageHtml(html: string): string {
 		}
 
 		const attrs = serializeAttrs(tag, match[2] ?? '');
-		const selfClosing = Boolean(match[3]) || VOID_TAGS.has(tag);
-		output += selfClosing ? `<${tag}${attrs}>` : `<${tag}${attrs}>`;
+		output += `<${tag}${attrs}>`;
 	}
 
 	output += escapeText(html.slice(lastIndex));

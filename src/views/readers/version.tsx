@@ -1,11 +1,12 @@
 import PageLayout from '../../components/PageLayout';
+import Breadcrumbs from '../../components/Breadcrumbs';
 import BookList from '../../components/BookList';
 import CopyrightNotice from '../../components/CopyrightNotice';
 import StatusMessage from '../../components/StatusMessage';
 import { truncateWords } from '../../lib/bible/text';
-import { versionPath } from '../../lib/bible/urls';
-import { localePath } from '../../lib/i18n/locales';
-import { breadcrumbJsonLd } from '../../lib/seo';
+import { versionPath } from '../../lib/urls';
+import { strings } from '../../lib/i18n/strings';
+import { breadcrumbJsonLd, sitePageJsonLd } from '../../lib/seo';
 import { displayAbbreviation } from '../../lib/bible/version-display';
 import type { loadVersion } from '../../loaders/readers/version';
 
@@ -16,6 +17,7 @@ export function renderVersion(model: Model) {
 		locale,
 		version,
 		slug,
+		canonicalPath,
 		index,
 		status,
 		edition,
@@ -25,39 +27,56 @@ export function renderVersion(model: Model) {
 		breadcrumbs,
 	} = model;
 	const site = new URL(model.site);
+	const t = strings(locale);
+	const ok = status === 200 && Boolean(version) && Boolean(index);
+	const description = !ok
+		? 'This Bible version could not be loaded.'
+		: edition
+			? truncateWords(edition.summary, 155)
+			: `Read the ${title} by book and chapter, with publisher copyright displayed on every page.`;
+
 	return (
 		<PageLayout
-			title={status === 200 ? pageTitle : 'Bible version unavailable · BibleHearth'}
-			description={
-				status !== 200
-					? 'This Bible version could not be loaded.'
-					: edition
-						? truncateWords(edition.summary)
-						: `Read the ${title} by book and chapter, with publisher copyright displayed on every page.`
-			}
+			title={ok ? pageTitle : 'Bible version unavailable · BibleHearth'}
+			description={description}
 			lang={locale.htmlLang}
 			dir={locale.dir}
-			canonicalPath={versionPath(slug, locale)}
-			jsonLd={version ? breadcrumbJsonLd(site, breadcrumbs) : undefined}
+			canonicalPath={ok ? canonicalPath : undefined}
+			activeNav={!locale.prefix ? 'versions' : undefined}
+			jsonLd={
+				ok && version
+					? [
+							breadcrumbJsonLd(site, breadcrumbs),
+							...(edition
+								? [
+										sitePageJsonLd({
+											site,
+											path: canonicalPath,
+											type: 'WebPage',
+											name: title,
+											description,
+										}),
+									]
+								: []),
+						]
+					: undefined
+			}
 		>
-			{status !== 200 || !version || !index ? (
+			{!ok || !version || !index ? (
 				<StatusMessage
 					title="This version is unavailable"
 					message="The Bible catalog or this translation could not be loaded right now."
 				/>
 			) : (
 				<>
-					<nav className="crumbs" aria-label="Breadcrumb">
-						<a href={localePath(locale, '/')}>Home</a>
-						{!locale.prefix ? (
-							<>
-								<span>/</span>
-								<a href="/versions">Versions</a>
-							</>
-						) : null}
-						<span>/</span>
-						<span>{displayAbbreviation(version)}</span>
-					</nav>
+					<Breadcrumbs
+						label={t.nav.breadcrumb}
+						items={[
+							{ label: t.home, href: '/' },
+							...(!locale.prefix ? [{ label: t.nav.versions, href: '/versions' }] : []),
+							{ label: displayAbbreviation(version) },
+						]}
+					/>
 					<h1>{title}</h1>
 
 					{edition ? (
@@ -65,8 +84,8 @@ export function renderVersion(model: Model) {
 							<p className="source-byline">{edition.byline}</p>
 							<p className="lede">{edition.summary}</p>
 
-							{edition.about.map((paragraph, index) => (
-								<p key={index} className="source-about">
+							{edition.about.map((paragraph, idx) => (
+								<p key={idx} className="source-about">
 									{paragraph}
 								</p>
 							))}
@@ -109,10 +128,15 @@ export function renderVersion(model: Model) {
 							<h2>Read the {abbreviation} by book</h2>
 						</>
 					) : (
-						<p className="lede">Choose a book to start reading.</p>
+						<p className="lede">{t.reader.chooseBook}</p>
 					)}
 
-					<BookList versionSlug={slug} books={index.books} locale={locale} />
+					<BookList
+						versionSlug={slug}
+						books={index.books}
+						locale={locale}
+						headingLevel={edition ? 3 : 2}
+					/>
 					<CopyrightNotice version={version} />
 				</>
 			)}

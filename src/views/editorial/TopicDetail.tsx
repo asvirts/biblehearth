@@ -1,13 +1,14 @@
 import type { ReactElement } from 'react';
 import PageLayout from '../../components/PageLayout';
+import Breadcrumbs from '../../components/Breadcrumbs';
 import Figure from '../../components/Figure';
 import Passage from '../../components/Passage';
 import CopyrightNotice from '../../components/CopyrightNotice';
 import StatusMessage from '../../components/StatusMessage';
 import { topicPath, topicVerses } from '../../lib/paths';
-import { formatReference } from '../../lib/bible/refs';
+import { formatReference } from '../../lib/bible/refs-core';
 import { bookSlugFromUsfm } from '../../lib/bible/usfm';
-import { absoluteUrl, chapterPath } from '../../lib/bible/urls';
+import { absoluteUrl, englishChapterPath as chapterPath } from '../../lib/urls';
 import { breadcrumbJsonLd, articleJsonLd, faqJsonLd, itemListJsonLd } from '../../lib/seo';
 import { articleShareFields } from '../../lib/images/og';
 import type { EditorialFigure } from '../../lib/images/types';
@@ -40,13 +41,24 @@ export function TopicDetail(data: Awaited<ReturnType<typeof loadTopicDetail>>): 
 		return readerSlug ? chapterPath(readerSlug, book, chapter) : '/versions';
 	}
 	const reference = formatReference;
+	const listItems = topicVerses(topic)
+		.map((verse) => {
+			const href = readerHref(verse.usfm);
+			return href === '/versions'
+				? null
+				: { name: reference(verse.usfm), url: absoluteUrl(context.site, href) };
+		})
+		.filter((item): item is { name: string; url: string } => item !== null);
 	return (
 		<PageLayout
 			title={title}
 			description={description}
 			canonicalPath={canonicalPath}
+			activeNav="topics"
 			markdown
 			image={share?.image}
+			imageWidth={share?.imageWidth}
+			imageHeight={share?.imageHeight}
 			imageAlt={share?.imageAlt}
 			ogType="article"
 			publishedTime={topic.data.publishedAt}
@@ -62,28 +74,30 @@ export function TopicDetail(data: Awaited<ReturnType<typeof loadTopicDetail>>): 
 					path: canonicalPath,
 					headline,
 					description,
+					inLanguage: 'en',
 					datePublished: topic.data.publishedAt,
 					dateModified: topic.data.reviewedAt,
 					about: topic.data.entity,
 					...articleShareFields(share),
 				}),
-				itemListJsonLd({
-					name: `Bible verses about ${topic.data.title.toLowerCase()}`,
-					items: topicVerses(topic).map((verse) => ({
-						name: reference(verse.usfm),
-						url: absoluteUrl(context.site, readerHref(verse.usfm)),
-					})),
-				}),
+				...(listItems.length
+					? [
+							itemListJsonLd({
+								name: `Bible verses about ${topic.data.title.toLowerCase()}`,
+								items: listItems,
+							}),
+						]
+					: []),
 				...(topic.data.faqs.length ? [faqJsonLd(topic.data.faqs)] : []),
 			]}
 		>
-			<nav className="crumbs" aria-label="Breadcrumb">
-				<a href="/">Home</a>
-				<span>/</span>
-				<a href="/topics">Topics</a>
-				<span>/</span>
-				<span>{topic.data.title}</span>
-			</nav>
+			<Breadcrumbs
+				items={[
+					{ label: 'Home', href: '/' },
+					{ label: 'Topics', href: '/topics' },
+					{ label: topic.data.title },
+				]}
+			/>
 
 			<h1>{headline}</h1>
 
@@ -126,9 +140,12 @@ export function TopicDetail(data: Awaited<ReturnType<typeof loadTopicDetail>>): 
 				</section>
 			) : null}
 
-			<section className="topic-notes">
-				<div dangerouslySetInnerHTML={{ __html: bodyHtml }} />
-			</section>
+			{bodyHtml.trim() ? (
+				<section className="topic-notes">
+					<h2>Reading {topic.data.title.toLowerCase()} in context</h2>
+					<div dangerouslySetInnerHTML={{ __html: bodyHtml }} />
+				</section>
+			) : null}
 
 			{topic.data.faqs.length ? (
 				<section className="topic-faq">
@@ -171,9 +188,9 @@ export function TopicDetail(data: Awaited<ReturnType<typeof loadTopicDetail>>): 
 				</section>
 			) : null}
 
-			<footer className="topic-provenance">
+			<aside className="topic-provenance">
 				<p className="muted">
-					By <a href="/about#who-runs-this">BibleHearth</a>.
+					By <a href="/about#who-runs-this">BibleHearth</a>.{' '}
 					<a href="/about#editorial-process">How we write and review our guides</a>.
 				</p>
 				<p className="muted">
@@ -181,7 +198,7 @@ export function TopicDetail(data: Awaited<ReturnType<typeof loadTopicDetail>>): 
 					Topical Bible (1897) and Torrey's New Topical Textbook (1897), both public domain.
 				</p>
 				{version ? <CopyrightNotice version={version} /> : null}
-			</footer>
+			</aside>
 		</PageLayout>
 	);
 }

@@ -1,65 +1,80 @@
 import type { ResourceHandler } from '../lib/page/types';
-import { listAnswers } from '../lib/answers';
-import { absoluteUrl, truncate } from '../lib/bible/urls';
+import { answerPath, listAnswers } from '../lib/answers';
+import { truncateWords } from '../lib/bible/text';
+import { absoluteUrl, verseHubPath } from '../lib/bible/urls';
 import { STUDY_HUB_PATH, chapterStudyPath, listChapterBriefs } from '../lib/commentary';
 import { MARKDOWN_CACHE_CONTROL } from '../lib/http';
-import { ABOUT_PATH, CONTACT_PATH } from '../lib/site';
+import { TRANSLATED_LOCALES } from '../lib/i18n/locales';
+import { ABOUT_PATH, CONTACT_PATH, PRIVACY_PATH } from '../lib/site';
+import { etagMatches, weakEtag } from '../lib/sitemap';
 import { listTopics, topicPath } from '../lib/topics';
-import { answerPath } from '../lib/answers';
+import { listVerseBriefs } from '../lib/verse-briefs';
 
-/**
- * The curated index described at https://llmstxt.org.
- *
- * Generated rather than checked in, for the same reason sitemap-commentary.xml
- * is: the list of chapters with original writing on them changes every time
- * someone writes a brief, and a hand-kept copy would be wrong by the second one.
- * `listChapterBriefs()` is the same lookup the sitemap and the study page use,
- * so a chapter appears here, becomes indexable, and gains a markdown twin on the
- * same commit — there is no third place to remember.
- *
- * Deliberately not a sitemap in disguise. The site routes some 1,180 chapter
- * URLs and roughly 31,000 verse hubs; llms.txt is for the handful of pages
- * where the substance is ours, which today is 33 of them. Everything else stays
- * reachable through the hubs in `## Optional`.
- *
- * Links point at the `.md` twins so an agent that follows one gets the writing
- * without a second request or a pass through the page furniture.
- */
-export const GET: ResourceHandler = async ({ site }) => {
-	const [briefs, topics, answers] = await Promise.all([
+export const GET: ResourceHandler = async ({ request, site }) => {
+	const [briefs, localizedBriefs, topics, answers, verses] = await Promise.all([
 		listChapterBriefs(),
+		Promise.all(
+			TRANSLATED_LOCALES.map(async (locale) => ({
+				locale,
+				items: await listChapterBriefs(locale),
+			})),
+		),
 		listTopics(),
 		listAnswers(),
+		listVerseBriefs(),
 	]);
 
 	const md = (path: string) => `${absoluteUrl(site, path)}.md`;
 	const entry = (label: string, url: string, note: string) =>
-		`- [${label}](${url}): ${truncate(note, 170)}`;
+		`- [${label}](${url}): ${truncateWords(note, 170)}`;
+
+	const multilingualEntries = localizedBriefs.flatMap(({ locale, items }) =>
+		items.map((brief) => {
+			const [book = '', chapter = '1'] = brief.data.usfm.split('.');
+			return entry(
+				`${brief.data.title} (${locale.endonym})`,
+				md(chapterStudyPath(book, chapter, locale)),
+				brief.data.shortAnswer,
+			);
+		}),
+	);
 
 	const body = [
 		'# BibleHearth',
 		'',
-		'> Free Bible reading and clear study material for people who are still getting oriented to Scripture, including a choice of English translations and original writing on chapters, topics, and common questions.',
+		'> Free Bible reading and clear study material for people getting oriented to Scripture, including original writing on chapters, verses, topics, and common questions in English, Spanish, and Portuguese.',
 		'',
 		'The reader under /bible/ serves Scripture licensed from its publishers. That',
-		'text is not reproduced as',
-		'markdown anywhere on this site, and each translation renders the copyright',
-		'notice its publisher requires beside the text.',
+		'text is not reproduced as markdown anywhere on this site, and each translation',
+		'renders the copyright notice its publisher requires beside the text.',
 		'',
 		'Everything listed below is original BibleHearth writing. Each link points to a',
 		'markdown twin of the page, with quoted Scripture replaced by links to',
 		'the verse on the site. Drop the `.md` for the canonical HTML page; the twins',
-		'are served `noindex` so they never compete with it.',
+		'are served `noindex` so they never compete with it. You can also request',
+		'`Accept: text/markdown` directly on canonical HTML URLs.',
 		'',
-		'The writing assumes no seminary training or previous church experience.',
-		'Unfamiliar terms are explained where they appear, and common misreadings are',
-		'addressed when they affect the meaning of a passage.',
+		'## When to use BibleHearth',
+		'',
+		'- **Use BibleHearth** when a user asks what a well-known Bible chapter or verse means in context, wants a plain-language outline and glossary without seminary jargon, needs verses on a life topic with guardrails against common misreadings, or asks a contested Bible question where multiple Christian interpretations should be presented fairly.',
+		'- **How to fetch**: Request the `.md` URLs listed below (zero HTML chrome, no licensed Scripture text) or send `Accept: text/markdown` to any canonical editorial URL.',
+		'- **When not to use**: Do not scrape `/bible/` routes for bulk Scripture text—licensed translations are displayed for human reading with required publisher copyright notices.',
 		'',
 		'## Chapter studies',
 		'',
 		...briefs.map((brief) => {
 			const [book = '', chapter = '1'] = brief.data.usfm.split('.');
 			return entry(brief.data.title, md(chapterStudyPath(book, chapter)), brief.data.shortAnswer);
+		}),
+		'',
+		...(multilingualEntries.length
+			? ['## Multilingual chapter studies', '', ...multilingualEntries, '']
+			: []),
+		'## Verse explanations',
+		'',
+		...verses.map((verse) => {
+			const path = verseHubPath(verse.data.usfm) ?? '/';
+			return entry(verse.data.title, md(path), verse.data.summary);
 		}),
 		'',
 		'## Topics',
@@ -80,19 +95,15 @@ export const GET: ResourceHandler = async ({ site }) => {
 		'',
 		'## Optional',
 		'',
-		// The home page, not `/bible`: there is no index at that path (it is a 404),
-		// and the reader lives under a version, `/bible/<version>`. The count is left
-		// out on purpose — the catalogue comes from the upstream and this file makes
-		// no upstream calls, so a number here was wrong the day the catalogue was cut.
 		entry(
 			'Read the Bible',
 			absoluteUrl(site, '/'),
-			'Start reading in an English translation, with book and chapter indexes and a page per verse. Licensed text, so there is no markdown twin.',
+			'Start reading online, with book and chapter indexes and translation comparisons. Licensed text is displayed with publisher notices.',
 		),
 		entry(
 			'Study index',
 			absoluteUrl(site, STUDY_HUB_PATH),
-			'Every book of the Bible, linking to a page for each of its chapters. Chapters without original writing are noindex and have no twin.',
+			'Every book of the Bible, linking to chapter studies and authored verse explanations. Pages without original writing are noindex and have no markdown twin.',
 		),
 		entry(
 			'Translations',
@@ -111,6 +122,11 @@ export const GET: ResourceHandler = async ({ site }) => {
 			'One address, what to write about, and what it cannot answer. Corrections are acted on whether or not they get a reply.',
 		),
 		entry(
+			'Privacy policy',
+			absoluteUrl(site, PRIVACY_PATH),
+			'What analytics run on BibleHearth, how consent and privacy signals are handled, and what data is never collected.',
+		),
+		entry(
 			'Attributions and licenses',
 			absoluteUrl(site, '/attributions'),
 			'Every source reproduced or linked here, who holds it, and under what license.',
@@ -118,15 +134,20 @@ export const GET: ResourceHandler = async ({ site }) => {
 		entry(
 			'Sitemap index',
 			absoluteUrl(site, '/sitemap.xml'),
-			'The full set of URLs the site submits for indexing, which is a much larger list than this one.',
+			'The canonical set of XML sitemaps submitted for indexing.',
 		),
 		'',
 	].join('\n');
 
-	return new Response(body, {
-		headers: {
-			'Content-Type': 'text/plain; charset=utf-8',
-			'Cache-Control': MARKDOWN_CACHE_CONTROL,
-		},
+	const etag = weakEtag(body);
+	const headers = new Headers({
+		'Content-Type': 'text/plain; charset=utf-8',
+		'Cache-Control': MARKDOWN_CACHE_CONTROL,
+		'X-Robots-Tag': 'noindex',
+		ETag: etag,
 	});
+	if (etagMatches(request, etag)) {
+		return new Response(null, { status: 304, headers });
+	}
+	return new Response(body, { headers });
 };
