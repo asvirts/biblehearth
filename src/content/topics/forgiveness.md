@@ -99,7 +99,7 @@ related:
 entity:
   name: Forgiveness
   sameAs:
-    - https://www.wikidata.org/wiki/Q189603
+    - https://www.wikidata.org/wiki/Q537963
     - https://en.wikipedia.org/wiki/Forgiveness
 sources:
   - naves

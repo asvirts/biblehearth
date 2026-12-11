@@ -18,8 +18,12 @@ test('sitemap index is upstream-independent, complete, and negotiates gzip', asy
 	const xml = await plain.text();
 	assert.match(xml, /<sitemapindex/);
 	assert.match(xml, /https:\/\/biblehearth\.online\/sitemap-verses\.xml/);
+	assert.match(xml, /https:\/\/biblehearth\.online\/sitemap-locale\/en\.xml/);
+	assert.match(xml, /https:\/\/biblehearth\.online\/sitemap-locale\/es\.xml/);
 	assert.match(xml, /https:\/\/biblehearth\.online\/sitemap-locale\/pt\.xml/);
-	assert.ok((xml.match(/<sitemap>/g) ?? []).length > 50);
+	// 5 editorial/hub sitemaps + dynamically derived briefed locales (en, es, pt).
+	assert.equal((xml.match(/<sitemap>/g) ?? []).length, 8);
+	assert.doesNotMatch(xml, /sitemap-locale\/yo\.xml/);
 
 	const compressed = await get('/sitemap.xml', { headers: { 'accept-encoding': 'gzip' } });
 	assert.equal(compressed.headers.get('content-encoding'), 'gzip');

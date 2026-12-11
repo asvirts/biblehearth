@@ -1,12 +1,13 @@
 import PageLayout from '../../components/PageLayout';
+import Breadcrumbs from '../../components/Breadcrumbs';
 import Passage from '../../components/Passage';
 import CopyrightNotice from '../../components/CopyrightNotice';
 import RelatedQuestions from '../../components/RelatedQuestions';
 import StatusMessage from '../../components/StatusMessage';
 import { bookNameForChapter } from '../../lib/bible/usfm';
-import { versionPath } from '../../lib/bible/urls';
-import { articleJsonLd, breadcrumbJsonLd, creativeWorkJsonLd } from '../../lib/seo';
-import { topicPath } from '../../lib/topics/paths';
+import { versionPath } from '../../lib/urls';
+import { breadcrumbJsonLd, creativeWorkJsonLd, sitePageJsonLd } from '../../lib/seo';
+import { topicPath } from '../../lib/paths';
 import type { loadVerseOfTheDay } from '../../loaders/readers/verse-of-the-day';
 
 type Model = Awaited<ReturnType<typeof loadVerseOfTheDay>>;
@@ -35,47 +36,46 @@ export function renderVerseOfTheDay(model: Model) {
 		description,
 	} = model;
 	const site = new URL(model.site);
+	const ok = status === 200 && Boolean(passage);
 	return (
 		<PageLayout
 			title={title}
 			description={description}
-			canonicalPath={CANONICAL_PATH}
-			jsonLd={[
-				breadcrumbJsonLd(site, [
-					{ name: 'BibleHearth', path: '/' },
-					{ name: 'Verse of the Day', path: CANONICAL_PATH },
-				]),
-				articleJsonLd({
-					site: site,
-					path: CANONICAL_PATH,
-					// Now the same string as the <title>, and kept that way on purpose.
-					headline: title,
-					description,
-					datePublished: dayStart,
-					dateModified: dayStart,
-					about: { name: 'Bible verse of the day' },
-				}),
-				...(reference
+			canonicalPath={ok ? CANONICAL_PATH : undefined}
+			jsonLd={
+				ok
 					? [
-							creativeWorkJsonLd({
-								name: reference,
+							breadcrumbJsonLd(site, [
+								{ name: 'BibleHearth', path: '/' },
+								{ name: 'Verse of the Day', path: CANONICAL_PATH },
+							]),
+							sitePageJsonLd({
+								site,
+								path: CANONICAL_PATH,
+								type: 'WebPage',
+								name: title,
 								description,
-								inLanguage: 'en',
-								copyrightNotice: version?.copyright ?? null,
+								dateModified: dayStart,
 							}),
+							...(reference
+								? [
+										creativeWorkJsonLd({
+											name: reference,
+											description,
+											inLanguage: 'en',
+											copyrightNotice: version?.copyright ?? null,
+										}),
+									]
+								: []),
 						]
-					: []),
-			]}
+					: undefined
+			}
 		>
-			<nav className="crumbs" aria-label="Breadcrumb">
-				<a href="/">Home</a>
-				<span>/</span>
-				<span>Verse of the Day</span>
-			</nav>
+			<Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Verse of the Day' }]} />
 
 			<h1>Bible Verse of the Day</h1>
 
-			{status !== 200 || !passage ? (
+			{!ok || !passage ? (
 				<StatusMessage
 					variant="notice"
 					title={errorTitle || 'The verse of the day is unavailable'}

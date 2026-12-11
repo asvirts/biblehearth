@@ -96,7 +96,7 @@ related:
 entity:
   name: Hope
   sameAs:
-    - https://www.wikidata.org/wiki/Q1124403
+    - https://www.wikidata.org/wiki/Q190507
     - https://en.wikipedia.org/wiki/Hope
 sources:
   - naves

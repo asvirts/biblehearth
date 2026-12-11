@@ -1,4 +1,10 @@
-import { splitLocalePath } from '../i18n/locales';
+import { localeForPrefix, splitLocalePath } from '../i18n/locales';
+import { usfmFromLocaleBookSlug } from '../bible/books';
+import { chapterInRange, isCanonicalBook } from '../bible/chapters';
+import { hebrewChapter } from '../bible/psalms';
+import { isNumericChapter } from '../bible/usfm';
+import { encodedPath } from '../bible/urls';
+import { bookStudyPath, chapterStudyPath } from '../commentary/paths';
 import { RouteControl } from './navigation';
 
 export const PAGE_KINDS = [
@@ -39,13 +45,51 @@ const hubs: Record<string, PageKind> = {
 };
 
 export function matchPage(pathname: string): PageMatch {
+	// Normalize uppercase compound/single locale prefixes (e.g. /zh-TW/... -> /zh-tw/...)
+	const [, rawFirst = '', ...rawRest] = pathname.split('/');
+	if (rawFirst && rawFirst !== rawFirst.toLowerCase()) {
+		const matchedLocale = localeForPrefix(rawFirst.toLowerCase());
+		if (matchedLocale) {
+			const tail = rawRest.length ? `/${rawRest.join('/')}` : '';
+			throw new RouteControl(301, encodedPath(`/${matchedLocale.prefix}${tail}`));
+		}
+	}
+
 	const { locale, rest } = splitLocalePath(pathname);
 	if (rest === '/commentary' || rest.startsWith('/commentary/')) {
 		const old = rest.slice('/commentary'.length);
-		if (old.split('/').filter(Boolean).length <= 2)
-			throw new RouteControl(301, `${locale.prefix ? `/${locale.prefix}` : ''}${old || '/study'}`);
+		const segs = old.split('/').filter(Boolean);
+		if (segs.length === 0) {
+			throw new RouteControl(301, '/study');
+		}
+		if (segs.length <= 2) {
+			try {
+				const bookSeg = decodeURIComponent(segs[0]!);
+				const bookUsfm = usfmFromLocaleBookSlug(locale, bookSeg);
+				if (bookUsfm && isCanonicalBook(bookUsfm)) {
+					if (segs.length === 1) {
+						throw new RouteControl(301, encodedPath(bookStudyPath(bookUsfm, locale)));
+					}
+					const chSeg = decodeURIComponent(segs[1]!);
+					if (isNumericChapter(chSeg)) {
+						const hebrew = hebrewChapter(locale, bookUsfm, chSeg);
+						if (hebrew !== null && chapterInRange(bookUsfm, hebrew)) {
+							throw new RouteControl(301, encodedPath(chapterStudyPath(bookUsfm, hebrew, locale)));
+						}
+					}
+				}
+			} catch (error) {
+				if (error instanceof RouteControl) throw error;
+			}
+			throw new RouteControl(301, `${locale.prefix ? `/${locale.prefix}` : ''}${old}`);
+		}
 	}
-	if (hubs[rest]) return { kind: hubs[rest], params: {} };
+
+	// English-only hubs must not serve HTTP 200 duplicates under localized prefixes.
+	if (hubs[rest]) {
+		return locale.prefix ? { kind: 'NotFound', params: {} } : { kind: hubs[rest], params: {} };
+	}
+
 	let parts: string[];
 	try {
 		parts = rest
@@ -57,10 +101,27 @@ export function matchPage(pathname: string): PageMatch {
 	}
 	if (parts.some((part) => part.includes('/') || part.includes('\\') || part.includes('\0')))
 		return { kind: 'NotFound', params: {} };
-	if (parts[0] === 'topics' && parts.length === 2)
-		return { kind: 'TopicDetail', params: { slug: parts[1]! } };
-	if (parts[0] === 'answers' && parts.length === 2)
-		return { kind: 'AnswerDetail', params: { slug: parts[1]! } };
+
+	// English-only editorial and verse-hub routes reject non-English prefixes.
+	if (parts[0] === 'topics' && parts.length === 2) {
+		return locale.prefix
+			? { kind: 'NotFound', params: {} }
+			: { kind: 'TopicDetail', params: { slug: parts[1]! } };
+	}
+	if (parts[0] === 'answers' && parts.length === 2) {
+		return locale.prefix
+			? { kind: 'NotFound', params: {} }
+			: { kind: 'AnswerDetail', params: { slug: parts[1]! } };
+	}
+	if (parts[0] === 'verse' && parts.length === 4) {
+		return locale.prefix
+			? { kind: 'NotFound', params: {} }
+			: {
+					kind: 'VerseHub',
+					params: { book: parts[1]!, chapter: parts[2]!, verse: parts[3]! },
+				};
+	}
+
 	if (parts[0] === 'bible' && parts.length >= 2 && parts.length <= 5) {
 		const [, version, book, chapter, verse] = parts;
 		return {
@@ -74,8 +135,6 @@ export function matchPage(pathname: string): PageMatch {
 			),
 		};
 	}
-	if (parts[0] === 'verse' && parts.length === 4)
-		return { kind: 'VerseHub', params: { book: parts[1]!, chapter: parts[2]!, verse: parts[3]! } };
 	if (parts.length === 1) return { kind: 'StudyBook', params: { book: parts[0]! } };
 	if (parts.length === 2)
 		return { kind: 'StudyChapter', params: { book: parts[0]!, chapter: parts[1]! } };

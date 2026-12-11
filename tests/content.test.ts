@@ -260,7 +260,9 @@ test('detail pages keep their selected writing and send only summaries for relat
 		listAnswers(),
 	]);
 	const source = authoredAnswers.find((entry) => entry.id === answer.answer.id)!;
-	assert.equal(answer.answer.body, source.body);
+	assert.equal('body' in answer.answer, false);
+	assert.equal('body' in topic.topic, false);
+	assert.equal(typeof answer.bodyHtml, 'string');
 	assert.deepEqual(answer.answer.data, source.data);
 	assert.deepEqual(
 		answer.otherAnswers,

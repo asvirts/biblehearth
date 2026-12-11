@@ -1,6 +1,7 @@
 ---
 question: Who Are the Sons of God in Genesis 6?
 label: Sons of God in Genesis 6
+faqSubject: the Sons of God in Genesis 6
 aliases:
   - what does sons of God in Genesis 6 mean
   - sons of God and daughters of men
@@ -13,7 +14,7 @@ shortAnswer: >-
   three main interpretations are rebellious heavenly beings, descendants of
   Seth, and ancient kings who claimed divine descent. The heavenly-being view
   has the earliest recorded support and fits every unambiguous use of the Hebrew
-  phrase *bene ha-elohim* elsewhere. The Sethite view became dominant in the
+  phrase bene ha-elohim elsewhere. The Sethite view became dominant in the
   Western church around the fifth century. The royal view is more recent and
   has less historical support. The four verses leave the question open.
 anchor:
@@ -28,8 +29,8 @@ views:
       account.
     support: >-
       The language gives this view its strongest support. Every clear use of
-      *bene ha-elohim* elsewhere in the Hebrew Bible refers to heavenly beings.
-      Genesis 6:2 also sets that phrase opposite *benot ha-adam*, "daughters of
+      bene ha-elohim elsewhere in the Hebrew Bible refers to heavenly beings.
+      Genesis 6:2 also sets that phrase opposite benot ha-adam, "daughters of
       humankind," which sounds like two categories instead of two branches of
       one human family. The earliest recorded interpreters read the passage this
       way, including the Book of the Watchers, Jubilees, Josephus, and Philo.
@@ -94,7 +95,7 @@ views:
       explains.
     objection: >-
       Genesis never calls Seth's family "sons of God" or Cain's women
-      "daughters of humankind." The phrase *benot ha-adam* means daughters of
+      "daughters of humankind." The phrase benot ha-adam means daughters of
       humanity in general, which would include Seth's daughters, and the chapter
       doesn't mention Cain. This view must also explain why ordinary
       intermarriage appears beside the Nephilim and produces mighty men of
@@ -102,7 +103,7 @@ views:
       class of offspring.
     held: >-
       Julius Africanus records this view in the third century. Augustine argues
-      for it in *City of God* 15.23, and Chrysostom preached it. It became the
+      for it in City of God 15.23, and Chrysostom preached it. It became the
       Western church's standard view from about the fifth century through much
       of the modern period.
     verses:
@@ -143,7 +144,7 @@ views:
       The same sequence appears when Eve takes the fruit and when Achan seizes
       forbidden goods, so it can signal grasping or seizure. Genesis 6 then
       depicts rulers building harems because no one can stop them, an example of
-      the corruption summarized in verse 5. The resulting *gibborim*, mighty men
+      the corruption summarized in verse 5. The resulting gibborim, mighty men
       of renown, fit a warrior aristocracy.
     objection: >-
       The Hebrew Bible never uses the plural bene ha-elohim for a group of human
@@ -192,14 +193,14 @@ caution:
     Genesis 6:1-4 doesn't explicitly identify the Nephilim as children of the
     sons of God. It says the Nephilim were on the earth "in those days, and also
     afterward," when the sons of God went to the daughters of humankind. It then
-    calls the offspring *gibborim*, mighty men of renown. Equating the two groups
+    calls the offspring gibborim, mighty men of renown. Equating the two groups
     is a common and plausible inference, but the grammar leaves room for them to
     be distinct. The phrase "and also afterward" places Nephilim after the flood, and
     Numbers 13:33 reports the spies encountering them in Canaan centuries later.
   - >-
     The passage doesn't call the sons of God demons, name them, describe the
     Nephilim's appearance, or mention anyone's height. Popular pictures of
-    giants come from the Septuagint's translation *gigantes* and later
+    giants come from the Septuagint's translation gigantes and later
     elaboration in Enochic literature. The phrase also has no direct connection
     to the New Testament's description of believers as "sons of God." That is a
     different idiom, written in another language and addressing another subject.
@@ -256,7 +257,7 @@ faqs:
   - q: Why do study Bibles hedge on Genesis 6:1-4?
     a: >-
       Because the evidence pulls in different directions and no single reading
-      answers every objection. The phrase *bene ha-elohim* supports one view,
+      answers every objection. The phrase bene ha-elohim supports one view,
       Jesus' words about angels raise a challenge, and the genealogies in Genesis
       4 and 5 support another reading. Genesis never pauses to explain the term.
       Study notes that present several options are reflecting the evidence

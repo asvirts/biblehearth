@@ -83,7 +83,7 @@ faqs:
 related: [family, patience, love]
 entity:
   name: Parenting
-  sameAs: [https://www.wikidata.org/wiki/Q13442814, https://en.wikipedia.org/wiki/Parenting]
+  sameAs: [https://www.wikidata.org/wiki/Q1217379, https://en.wikipedia.org/wiki/Parenting]
 sources: [naves, torreys, editorial]
 publishedAt: 2026-08-17
 reviewedAt: 2026-08-21

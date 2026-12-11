@@ -183,7 +183,7 @@ export const BIBLE_EDITIONS: readonly BibleEdition[] = [
 			'Around a tenth-grade reading level, a little easier than the 1995 edition.',
 		bestFor: 'Wanting a literal translation without fighting the sentences.',
 		caution:
-			'If you memorised verses from an older NASB, some of them are worded differently here. That is a revision doing its job, but it is disconcerting the first time it happens.',
+			'If you memorized verses from an older NASB, some of them are worded differently here. That is a revision doing its job, but it is disconcerting the first time it happens.',
 		compare: [
 			{
 				slug: 'nasb1995',
@@ -198,7 +198,7 @@ export const BIBLE_EDITIONS: readonly BibleEdition[] = [
 		summary:
 			'The NIV rewritten in short sentences and everyday words, for children and for anyone reading English as a new language.',
 		about: [
-			'The NIrV starts from the NIV and simplifies it on purpose: shorter sentences, commoner words, one idea at a time. It was made for young readers and for people learning English, and it is the plainest Bible in this catalogue by a wide margin.',
+			'The NIrV starts from the NIV and simplifies it on purpose: shorter sentences, commoner words, one idea at a time. It was made for young readers and for people learning English, and it is the plainest Bible in this catalog by a wide margin.',
 			'Plain is not the same as childish. Adults who find most Bibles heavy going often get much further in this one, and there is no reason to feel odd about reading it.',
 		],
 		approach:

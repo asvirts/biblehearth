@@ -183,7 +183,8 @@ faqs:
 entity:
   name: Salmo 91
   sameAs:
-    - https://en.wikipedia.org/wiki/Psalm_91
+    - https://www.wikidata.org/wiki/Q764027
+    - https://pt.wikipedia.org/wiki/Salmo_91
 publishedAt: 2026-08-20
 reviewedAt: 2026-08-21
 ---

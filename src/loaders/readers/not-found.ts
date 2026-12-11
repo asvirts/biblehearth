@@ -6,5 +6,7 @@ export async function loadNotFound(context: PageContext) {
 	context.response.status = 404;
 	setCacheControl(context.response, NOTFOUND_CACHE_CONTROL);
 
-	return {};
+	return {
+		locale: context.locals.locale,
+	};
 }

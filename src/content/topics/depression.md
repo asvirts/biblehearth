@@ -76,7 +76,9 @@ misuse: >-
   later corrects for speaking wrongly. These passages also give no reason to
   avoid medical care. Depression can have physical and neurological causes,
   and God's care for Elijah begins with food, sleep, and time. Anyone in crisis
-  should contact a doctor or crisis service. Getting help isn't a failure of
+  should contact a doctor or crisis service—in the United States and Canada, call
+  or text 988 (Suicide & Crisis Lifeline), or find local support worldwide at
+  findahelpline.com. Getting help isn't a failure of
   faith, and no one should have to manage a crisis alone.
 faqs:
   - q: Does the Bible say depression is a sin?
@@ -94,7 +96,7 @@ faqs:
 related: [grief, hope, loneliness]
 entity:
   name: Depression
-  sameAs: [https://www.wikidata.org/wiki/Q42844, https://en.wikipedia.org/wiki/Depression_(mood)]
+  sameAs: [https://www.wikidata.org/wiki/Q4340209, https://en.wikipedia.org/wiki/Depression_(mood)]
 sources: [naves, torreys, editorial]
 publishedAt: 2026-08-17
 reviewedAt: 2026-08-21
@@ -107,4 +109,6 @@ of the previous day.
 Elijah sleeps, eats, sleeps again, and eats again because the journey is too
 much for him. Conversation comes later. The sequence recognizes that a person
 in deep distress may need rest, nourishment, and patient company before words
-can help.
+can help. If you or someone you know is in crisis, call or text [988](https://988lifeline.org/)
+in the United States and Canada, or find free confidential support anywhere in
+the world at [findahelpline.com](https://findahelpline.com/).

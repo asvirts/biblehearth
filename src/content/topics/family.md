@@ -68,7 +68,7 @@ misuse: >-
   edge. The larger error is making family an absolute. Scripture assigns it real
   obligations, but Jesus repeatedly puts loyalty to God above blood, and the New
   Testament applies household language to a church of unrelated people. Used
-  carelessly, the command "honour your father and mother" also becomes a demand that adult
+  carelessly, the command "honor your father and mother" also becomes a demand that adult
   children tolerate abuse. Honoring a parent has never in Scripture meant
   submitting to harm, and the same texts hold parents to account for provoking
   and embittering their children.

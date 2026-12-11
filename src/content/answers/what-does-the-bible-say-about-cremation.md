@@ -1,6 +1,7 @@
 ---
 question: What Does the Bible Say About Cremation?
 label: Cremation
+faqSubject: cremation
 aliases:
   - is cremation a sin
   - can Christians be cremated

@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import PageLayout from '../../components/PageLayout';
-import { breadcrumbJsonLd } from '../../lib/seo';
+import Breadcrumbs from '../../components/Breadcrumbs';
+import { breadcrumbJsonLd, sitePageJsonLd } from '../../lib/seo';
 import { licenseDisplayName } from '../../lib/images/types';
 import { COMMENTARY_SOURCES } from '../../lib/commentary/sources';
 import type { loadAttributions } from '../../loaders/editorial/Attributions';
@@ -18,13 +19,16 @@ export function Attributions(data: Awaited<ReturnType<typeof loadAttributions>>)
 					{ name: 'BibleHearth', path: '/' },
 					{ name: 'Attributions', path: '/attributions' },
 				]),
+				sitePageJsonLd({
+					site: context.site,
+					path: '/attributions',
+					type: 'WebPage',
+					name: 'Attributions and Licenses',
+					description,
+				}),
 			]}
 		>
-			<nav className="crumbs" aria-label="Breadcrumb">
-				<a href="/">Home</a>
-				<span>/</span>
-				<span>Attributions</span>
-			</nav>
+			<Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Attributions' }]} />
 
 			<h1>Attributions and Licenses</h1>
 
@@ -76,6 +80,7 @@ export function Attributions(data: Awaited<ReturnType<typeof loadAttributions>>)
 													target="_blank"
 												>
 													{licenseName}
+													<span className="sr-only"> (opens in a new tab)</span>
 												</a>
 											</dd>
 										</div>
@@ -94,6 +99,7 @@ export function Attributions(data: Awaited<ReturnType<typeof loadAttributions>>)
 													target="_blank"
 												>
 													{item.figure.credit.sourceUrl}
+													<span className="sr-only"> (opens in a new tab)</span>
 												</a>
 											</dd>
 										</div>
@@ -132,6 +138,7 @@ export function Attributions(data: Awaited<ReturnType<typeof loadAttributions>>)
 								<dd>
 									<a href={source.license.url} rel="license nofollow noopener" target="_blank">
 										{source.license.name}
+										<span className="sr-only"> (opens in a new tab)</span>
 									</a>
 									{source.license.holder ? ` — © ${source.license.holder}` : ''}
 								</dd>
@@ -148,6 +155,7 @@ export function Attributions(data: Awaited<ReturnType<typeof loadAttributions>>)
 								<dd>
 									<a href={source.homepage} rel="nofollow noopener" target="_blank">
 										{source.homepage}
+										<span className="sr-only"> (opens in a new tab)</span>
 									</a>
 								</dd>
 							</div>
@@ -179,6 +187,7 @@ export function Attributions(data: Awaited<ReturnType<typeof loadAttributions>>)
 							target="_blank"
 						>
 							thegospelcoalition.org/commentary
+							<span className="sr-only"> (opens in a new tab)</span>
 						</a>
 					</p>
 				</div>
@@ -192,6 +201,7 @@ export function Attributions(data: Awaited<ReturnType<typeof loadAttributions>>)
 					<p className="muted">
 						<a href="https://bibleproject.com/" rel="nofollow noopener" target="_blank">
 							bibleproject.com
+							<span className="sr-only"> (opens in a new tab)</span>
 						</a>
 					</p>
 				</div>

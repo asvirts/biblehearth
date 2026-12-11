@@ -159,7 +159,8 @@ faqs:
 entity:
   name: Salmo 23
   sameAs:
-    - https://en.wikipedia.org/wiki/Psalm_23
+    - https://www.wikidata.org/wiki/Q383102
+    - https://pt.wikipedia.org/wiki/Salmo_23
 publishedAt: 2026-08-20
 reviewedAt: 2026-08-21
 ---

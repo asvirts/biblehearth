@@ -8,7 +8,9 @@
 User-agent: *
 Allow: /
 Disallow: /read
+Disallow: /*/read
 Disallow: /api/
+Disallow: /*/api/
 Crawl-delay: 5
 
 # Bingbot, paced faster than the long tail.
@@ -27,7 +29,9 @@ Crawl-delay: 5
 User-agent: bingbot
 Allow: /
 Disallow: /read
+Disallow: /*/read
 Disallow: /api/
+Disallow: /*/api/
 Crawl-delay: 1
 
 # Amazonbot: no access.

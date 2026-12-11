@@ -93,7 +93,7 @@ glossary:
       that the guest was welcome and valued.
   - term: Mercy
     plain: >-
-      The Hebrew word *hesed* describes loyal, committed kindness that keeps its
+      The Hebrew word hesed describes loyal, committed kindness that keeps its
       promises. It is the faithful love of someone who has chosen to stay.
 keyVerses:
   - usfm: PSA.23.1

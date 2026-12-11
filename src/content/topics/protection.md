@@ -66,7 +66,7 @@ misuse: >-
   Psalm 91 is the clearest case of misuse in Scripture, because Scripture
   itself contains the correction. Satan quotes it to Jesus as proof he can
   throw himself from the temple safely, and Jesus rejects the suggestion as
-  God to the test. Read as a guarantee against accident, illness or violence,
+  putting God to the test. Read as a guarantee against accident, illness or violence,
   the psalm sets people up to conclude that God failed them or that their faith
   was insufficient. The
   same Bible records Stephen stoned, James executed, Paul beaten repeatedly, and
@@ -91,7 +91,7 @@ faqs:
 related: [fear, trust, peace]
 entity:
   name: Protection
-  sameAs: [https://www.wikidata.org/wiki/Q1132127]
+  sameAs: [https://www.wikidata.org/wiki/Q2251595, https://en.wikipedia.org/wiki/Protection]
 sources: [naves, torreys, editorial]
 publishedAt: 2026-08-17
 reviewedAt: 2026-08-21

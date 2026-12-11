@@ -103,7 +103,7 @@ faqs:
 related: [strength, prayer, forgiveness]
 entity:
   name: Temptation
-  sameAs: [https://www.wikidata.org/wiki/Q1147429, https://en.wikipedia.org/wiki/Temptation]
+  sameAs: [https://www.wikidata.org/wiki/Q1053973, https://en.wikipedia.org/wiki/Temptation]
 sources: [naves, torreys, editorial]
 publishedAt: 2026-08-17
 reviewedAt: 2026-08-21

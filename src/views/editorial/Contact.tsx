@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import PageLayout from '../../components/PageLayout';
+import Breadcrumbs from '../../components/Breadcrumbs';
 import { breadcrumbJsonLd, sitePageJsonLd } from '../../lib/seo';
 import {
 	ABOUT_PATH,
@@ -32,11 +33,7 @@ export function Contact(data: Awaited<ReturnType<typeof loadContact>>): ReactEle
 				}),
 			]}
 		>
-			<nav className="crumbs" aria-label="Breadcrumb">
-				<a href="/">Home</a>
-				<span>/</span>
-				<span>Contact</span>
-			</nav>
+			<Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Contact' }]} />
 
 			<h1>Contact BibleHearth</h1>
 
@@ -80,6 +77,7 @@ export function Contact(data: Awaited<ReturnType<typeof loadContact>>): ReactEle
 					support is at{' '}
 					<a href="https://help.youversion.com" rel="nofollow noopener" target="_blank">
 						help.youversion.com
+						<span className="sr-only"> (opens in a new tab)</span>
 					</a>
 					.
 				</p>

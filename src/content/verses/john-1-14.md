@@ -2,8 +2,32 @@
 usfm: JHN.1.14
 title: "What Does John 1:14 Mean by the Word Became Flesh?"
 summary: >-
-  John 1:14 says the Word became human and lived among us. In John's Gospel,
-  this identifies Jesus as God's Son, whose life reveals God's grace and truth.
+  John 1:14 states that the eternal Word—identified in John 1:1 as God and in
+  verse 17 as Jesus Christ—became genuinely human and lived among people.
+  Christians call this the incarnation: God the Son entering physical human life
+  to reveal the Father's glory, grace, and truth.
+faqs:
+  - q: What does "the Word became flesh" mean in John 1:14?
+    a: >-
+      "Flesh" refers to real, vulnerable physical humanity. John teaches that
+      Jesus did not merely appear human or send a message from afar; the eternal
+      Son of God truly entered human life without ceasing to be God.
+  - q: Why does John 1:14 say the Word "dwelt among us"?
+    a: >-
+      The Greek verb behind "dwelt" relates to pitching a tent. Many readers
+      hear an echo of the Old Testament tabernacle where God's presence lived
+      among Israel in the wilderness—now fulfilled personally in Jesus.
+  - q: What does John 1:14 mean by "full of grace and truth"?
+    a: >-
+      Grace points to God's generous favor, and truth points to his steady
+      faithfulness and reliability. Together they echo God's covenant character
+      in Exodus 34:6 ("abounding in love and faithfulness") revealed visibly in
+      Jesus' life and ministry.
+entity:
+  name: John 1:14
+  sameAs:
+    - https://www.wikidata.org/wiki/Q64700408
+    - https://en.wikipedia.org/wiki/John_1:14
 publishedAt: 2026-10-27
 reviewedAt: 2026-10-27
 sources:

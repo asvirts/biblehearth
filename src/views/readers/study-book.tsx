@@ -1,10 +1,10 @@
 import { strings } from '../../lib/i18n/strings';
 import PageLayout from '../../components/PageLayout';
+import Breadcrumbs from '../../components/Breadcrumbs';
 import StatusMessage from '../../components/StatusMessage';
 import ExternalStudyLinks from '../../components/ExternalStudyLinks';
 import { attributionLine } from '../../lib/commentary/sources';
-import { chapterStudyPath, studyHubPath } from '../../lib/commentary/paths';
-import { localePath } from '../../lib/i18n/locales';
+import { STUDY_HUB_PATH } from '../../lib/paths';
 import { breadcrumbJsonLd, creativeWorkJsonLd } from '../../lib/seo';
 import type { loadStudyBook } from '../../loaders/readers/study-book';
 
@@ -14,7 +14,6 @@ export function renderStudyBook(model: Model) {
 	const {
 		locale,
 		bookSlug,
-		bookUsfm,
 		bookName,
 		total,
 		canonicalPath,
@@ -22,6 +21,7 @@ export function renderStudyBook(model: Model) {
 		chapters,
 		briefedCount,
 		indexable,
+		alternates,
 		externalLinks,
 		title,
 		description,
@@ -33,29 +33,36 @@ export function renderStudyBook(model: Model) {
 			title={title}
 			description={description}
 			canonicalPath={canonicalPath}
+			activeNav="study"
 			noindex={!indexable}
 			lang={locale.htmlLang}
 			dir={locale.dir}
-			jsonLd={[
-				breadcrumbJsonLd(site, [
-					{ name: 'BibleHearth', path: '/' },
-					{ name: 'Bible study', path: studyHubPath(locale) },
-					{ name: bookName, path: canonicalPath },
-				]),
-				creativeWorkJsonLd({
-					name: `${bookName} commentary`,
-					description,
-					inLanguage: locale.htmlLang,
-				}),
-			]}
+			alternates={alternates}
+			jsonLd={
+				indexable
+					? [
+							breadcrumbJsonLd(site, [
+								{ name: 'BibleHearth', path: '/' },
+								{ name: t.studyHub, path: STUDY_HUB_PATH },
+								{ name: bookName, path: canonicalPath },
+							]),
+							creativeWorkJsonLd({
+								name: t.book.schemaName(bookName),
+								description,
+								inLanguage: locale.htmlLang,
+							}),
+						]
+					: undefined
+			}
 		>
-			<nav className="crumbs" aria-label="Breadcrumb">
-				<a href={localePath(locale, '/')}>{t.home}</a>
-				<span>/</span>
-				<a href={studyHubPath(locale)}>{t.studyHub}</a>
-				<span>/</span>
-				<span>{bookName}</span>
-			</nav>
+			<Breadcrumbs
+				label={t.nav.breadcrumb}
+				items={[
+					{ label: t.home, href: '/' },
+					{ label: t.studyHub, href: STUDY_HUB_PATH },
+					{ label: bookName },
+				]}
+			/>
 
 			<h1>{bookName}</h1>
 
@@ -64,16 +71,6 @@ export function renderStudyBook(model: Model) {
 			<section>
 				<h2>{t.book.chaptersIn(bookName)}</h2>
 				<div className="chapter-grid">
-					{/* `briefed` is the whole reason this is an event rather than a
-				   page view. An un-briefed chapter is `noindex`, so nobody
-				   reaches it from search and its traffic says nothing about
-				   demand — this click is the only signal there is for a chapter
-				   nobody has written up yet, and it ranks the backlog by what
-				   readers actually reach for. */}
-					{/* A translated chapter exists only where somebody has written it; every
-				   other one is a 404 (see `[chapter].astro`). Linking all 150 tiles of
-				   `/es/salmo` therefore sent 149 of them to a dead end, so those are
-				   plain numbers. In English every chapter has a page and stays a link. */}
 					{chapters.map((chapter) =>
 						locale.prefix && !chapter.brief ? (
 							<span key={chapter.id} className="tile tile-unwritten">
@@ -83,7 +80,7 @@ export function renderStudyBook(model: Model) {
 							<a
 								key={chapter.id}
 								className={chapter.brief ? 'tile tile-briefed' : 'tile'}
-								href={chapterStudyPath(bookUsfm, chapter.id, locale)}
+								href={chapter.href}
 								title={chapter.brief?.data.title}
 								data-va="chapter-tile"
 								data-va-chapter={`${bookSlug}/${chapter.id}`}
@@ -105,9 +102,7 @@ export function renderStudyBook(model: Model) {
 							.filter((chapter) => chapter.brief)
 							.map((chapter) => (
 								<li key={chapter.id}>
-									<a href={chapterStudyPath(bookUsfm, chapter.id, locale)}>
-										{chapter.brief?.data.title}
-									</a>
+									<a href={chapter.href}>{chapter.brief?.data.title}</a>
 								</li>
 							))}
 					</ul>
@@ -126,7 +121,9 @@ export function renderStudyBook(model: Model) {
 							<h3>{overview.source.name}</h3>
 							<p className="source-byline">{overview.source.byline}</p>
 							<details className="commentary-body">
-								<summary>Read the introduction to {bookName}</summary>
+								<summary>
+									Read {overview.source.name}'s introduction to {bookName}
+								</summary>
 								{overview.introduction.map((paragraph, index) => (
 									<p key={index} dangerouslySetInnerHTML={{ __html: paragraph }} />
 								))}
@@ -139,16 +136,13 @@ export function renderStudyBook(model: Model) {
 									target="_blank"
 								>
 									{overview.source.license.name}
+									<span className="sr-only"> (opens in a new tab)</span>
 								</a>
 							</p>
 						</section>
 					))}
 				</section>
 			) : locale.prefix ? null : (
-				/* A translated book page has no introductions by design, so their absence
-			   there is not an outage. The `notice` variant keeps the page to one
-			   `<h1>` and drops the link home, which is advice to leave a page that
-			   rendered. */
 				<StatusMessage
 					variant="notice"
 					title="Book introductions are temporarily unavailable"

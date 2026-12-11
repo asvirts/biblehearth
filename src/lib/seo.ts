@@ -1,13 +1,70 @@
 import { truncateWords } from './bible/text';
-import { absoluteMediaUrl, absoluteUrl } from './bible/urls';
+import { absoluteMediaUrl, absoluteUrl } from './urls';
 import {
 	ABOUT_PATH,
 	EDITORIAL_EMAIL,
 	PUBLISHING_SINCE,
 	SITE_NAME,
+	SITE_OPERATOR,
 	SITE_PROFILES,
 	SITE_TOPICS,
 } from './site';
+
+export const DEFAULT_ORG_DESCRIPTION =
+	'BibleHearth is an independent Bible reading and plain-language study publication with original chapter studies, verse explanations, topical guides, and multi-view answers.';
+
+const OG_TERRITORY: Readonly<Record<string, string>> = {
+	en: 'en_US',
+	es: 'es_419',
+	pt: 'pt_BR',
+	'zh-hans': 'zh_CN',
+	'zh-hant': 'zh_TW',
+	'zh-tw': 'zh_TW',
+	fr: 'fr_FR',
+	de: 'de_DE',
+	ar: 'ar_AR',
+	ru: 'ru_RU',
+	ro: 'ro_RO',
+	ko: 'ko_KR',
+	ja: 'ja_JP',
+	id: 'id_ID',
+	hi: 'hi_IN',
+	pl: 'pl_PL',
+	nl: 'nl_NL',
+	sv: 'sv_SE',
+	no: 'nb_NO',
+	da: 'da_DK',
+	cs: 'cs_CZ',
+	sk: 'sk_SK',
+	sl: 'sl_SI',
+	hr: 'hr_HR',
+	hu: 'hu_HU',
+	sr: 'sr_RS',
+	he: 'he_IL',
+	fa: 'fa_IR',
+	vi: 'vi_VN',
+	th: 'th_TH',
+	tl: 'tl_PH',
+	ta: 'ta_IN',
+	bn: 'bn_BD',
+	ml: 'ml_IN',
+	sw: 'sw_KE',
+	am: 'am_ET',
+	ha: 'ha_NG',
+	ig: 'ig_NG',
+	yo: 'yo_NG',
+};
+
+/** Open Graph requires `language_TERRITORY` (e.g. `en_US`, `pt_BR`). */
+export function ogLocaleFor(lang: string): string {
+	const key = lang.toLowerCase();
+	if (OG_TERRITORY[key]) return OG_TERRITORY[key]!;
+	if (/^[a-z]{2,3}-[a-z]{2}$/i.test(lang)) {
+		const [l, r] = lang.split('-');
+		return `${l!.toLowerCase()}_${r!.toUpperCase()}`;
+	}
+	return lang.replace('-', '_');
+}
 
 /**
  * The social card a page falls back to, and its real dimensions.
@@ -293,48 +350,64 @@ export function itemListJsonLd(options: {
 	};
 }
 
+const ORG_AUTHOR_HINT = /\b(publishers?|publishing|foundation|society|press|university|seminary|committee|ministry|ministries|church)\b/i;
+
+function citationAuthorNode(
+	author: string | readonly string[],
+	authorType?: 'Person' | 'Organization',
+): Record<string, unknown> | Record<string, unknown>[] {
+	const names: string[] =
+		typeof author !== 'string'
+			? [...author]
+			: authorType === 'Organization' || ORG_AUTHOR_HINT.test(author)
+				? [author]
+				: author
+						.split(/,\s+and\s+|,\s+|\s+and\s+/i)
+						.map((part) => part.trim())
+						.filter(Boolean);
+	const toNode = (name: string) => ({
+		'@type': authorType ?? (ORG_AUTHOR_HINT.test(name) ? 'Organization' : 'Person'),
+		name,
+	});
+	return names.length === 1 ? toNode(names[0]!) : names.map(toNode);
+}
+
 export function articleJsonLd(options: {
 	site: URL | undefined;
 	path: string;
 	headline: string;
 	description: string;
+	inLanguage?: string;
 	datePublished: Date;
 	dateModified: Date;
 	about?: { name: string; sameAs?: string[] };
-	/**
-	 * Works quoted on the page, as `CreativeWork` nodes.
-	 *
-	 * Chapter study pages carry three commentaries by named authors, and naming
-	 * them in the markup is the difference between a page that looks scraped and
-	 * one that shows its sources. It is also the only machine-readable place the
-	 * Tyndale licence can be stated.
-	 */
 	citation?: readonly {
 		name: string;
-		author?: string;
+		author?: string | readonly string[];
+		authorType?: 'Person' | 'Organization';
 		license?: string;
 		url?: string;
 	}[];
-	/**
-	 * The card that represents this article. Defaults to the site's.
-	 *
-	 * Pass the same value the page gives BaseLayout, or neither, so the two
-	 * cannot drift — see DEFAULT_OG_IMAGE.
-	 */
 	image?: string;
-	/** Caption, credit, licence — only when `image` is a work we are hosting. */
+	imageWidth?: number;
+	imageHeight?: number;
 	imageCaption?: string;
 	imageCreditText?: string;
 	imageLicense?: string;
 	imageSourceUrl?: string;
 }): Record<string, unknown> {
 	const url = absoluteUrl(options.site, options.path);
+	const imagePath = options.image ?? DEFAULT_OG_IMAGE;
+	const width = options.imageWidth ?? (imagePath === DEFAULT_OG_IMAGE ? OG_IMAGE_WIDTH : undefined);
+	const height =
+		options.imageHeight ?? (imagePath === DEFAULT_OG_IMAGE ? OG_IMAGE_HEIGHT : undefined);
 	return {
 		'@context': 'https://schema.org',
 		'@type': 'Article',
 		'@id': `${url}#article`,
 		headline: options.headline,
 		description: options.description,
+		inLanguage: options.inLanguage ?? 'en',
 		url,
 		mainEntityOfPage: url,
 		datePublished: options.datePublished.toISOString(),
@@ -342,9 +415,9 @@ export function articleJsonLd(options: {
 		isAccessibleForFree: true,
 		image: {
 			'@type': 'ImageObject',
-			url: absoluteMediaUrl(options.site, options.image ?? DEFAULT_OG_IMAGE),
-			width: OG_IMAGE_WIDTH,
-			height: OG_IMAGE_HEIGHT,
+			url: absoluteMediaUrl(options.site, imagePath),
+			...(width ? { width } : {}),
+			...(height ? { height } : {}),
 			...(options.imageCaption ? { caption: options.imageCaption } : {}),
 			...(options.imageCreditText
 				? { creditText: options.imageCreditText }
@@ -354,10 +427,7 @@ export function articleJsonLd(options: {
 				? { acquireLicensePage: options.imageSourceUrl }
 				: {}),
 		},
-		author: organizationRef(options.site),
-		// An id reference, not a second copy: `author` above defines the node in
-		// this same document, and the About page defines it in full under the
-		// same id.
+		author: { '@id': organizationId(options.site) },
 		publisher: { '@id': organizationId(options.site) },
 		...(options.about
 			? {
@@ -376,7 +446,7 @@ export function articleJsonLd(options: {
 						'@type': 'CreativeWork',
 						name: source.name,
 						...(source.author
-							? { author: { '@type': 'Person', name: source.author } }
+							? { author: citationAuthorNode(source.author, source.authorType) }
 							: {}),
 						...(source.license ? { license: source.license } : {}),
 						...(source.url ? { url: source.url } : {}),
@@ -451,7 +521,7 @@ export function organizationRef(
  */
 export function organizationJsonLd(options: {
 	site: URL | undefined;
-	description: string;
+	description?: string;
 }): Record<string, unknown> {
 	const home = absoluteUrl(options.site, '/');
 	return {
@@ -460,9 +530,13 @@ export function organizationJsonLd(options: {
 		'@id': organizationId(options.site),
 		name: SITE_NAME,
 		url: home,
-		description: options.description,
+		description: options.description ?? DEFAULT_ORG_DESCRIPTION,
 		email: EDITORIAL_EMAIL,
 		foundingDate: PUBLISHING_SINCE,
+		founder: {
+			'@type': 'Person',
+			name: SITE_OPERATOR,
+		},
 		publishingPrinciples: absoluteUrl(options.site, ABOUT_PATH),
 		knowsAbout: [...SITE_TOPICS],
 		logo: {
@@ -475,33 +549,19 @@ export function organizationJsonLd(options: {
 			'@type': 'ContactPoint',
 			contactType: 'editorial',
 			email: EDITORIAL_EMAIL,
-			availableLanguage: 'English',
+			availableLanguage: ['English', 'Spanish', 'Portuguese'],
 		},
 		...(SITE_PROFILES.length ? { sameAs: [...SITE_PROFILES] } : {}),
 	};
 }
 
-/**
- * One of the pages that says who is behind this site, rather than teaching
- * something: About, Contact, the privacy policy.
- *
- * None of these types earns a rich result. `AboutPage` and `ContactPage` are
- * here because they are the one unambiguous way to say which URL answers "who
- * runs this" and "how do I reach them" — questions a search engine otherwise
- * has to guess at from a footer link and a word in a title. Each points at the
- * same Organization as its `mainEntity`, so the three read as one publisher
- * described from three angles.
- *
- * `dateModified` is optional and only worth passing where the date is part of
- * what the page says. A privacy policy with no date is a privacy policy nobody
- * can tell is current; an About page with a stale one is worse than none.
- */
 export function sitePageJsonLd(options: {
 	site: URL | undefined;
 	path: string;
-	type: 'AboutPage' | 'ContactPage' | 'WebPage';
+	type: 'AboutPage' | 'ContactPage' | 'WebPage' | 'CollectionPage';
 	name: string;
 	description: string;
+	inLanguage?: string;
 	dateModified?: Date;
 }): Record<string, unknown> {
 	const url = absoluteUrl(options.site, options.path);
@@ -512,7 +572,7 @@ export function sitePageJsonLd(options: {
 		url,
 		name: options.name,
 		description: options.description,
-		inLanguage: 'en',
+		inLanguage: options.inLanguage ?? 'en',
 		isAccessibleForFree: true,
 		...(options.dateModified
 			? { dateModified: options.dateModified.toISOString() }
@@ -522,24 +582,27 @@ export function sitePageJsonLd(options: {
 	};
 }
 
-/**
- * The site itself, emitted once on the home page.
- *
- * This is the node that gives a search engine a site name to show instead of a
- * guess at one from the domain, and it is what the home page carried nothing of
- * before: its only structured data was a `BreadcrumbList` naming the home page
- * as the sole crumb, which says the page is where it already is.
- *
- * `publisher` is the compact organisation reference rather than the full node.
- * The About page defines that organisation in full under the same `@id`, so a
- * crawler that reads both resolves one publisher; a crawler that reads only this
- * page still gets a name and a URL rather than a dangling id.
- *
- * No `potentialAction`/`SearchAction`, deliberately. It is the conventional
- * addition here and it is a claim that a query template resolves to a working
- * search endpoint — this site has no search route, so the markup would describe
- * a URL that 404s. It goes in when search does.
- */
+export function collectionPageJsonLd(options: {
+	site: URL | undefined;
+	path: string;
+	name: string;
+	description: string;
+	inLanguage?: string;
+}): Record<string, unknown> {
+	const url = absoluteUrl(options.site, options.path);
+	return {
+		'@context': 'https://schema.org',
+		'@type': 'CollectionPage',
+		'@id': `${url}#page`,
+		url,
+		name: options.name,
+		description: options.description,
+		inLanguage: options.inLanguage ?? 'en',
+		isAccessibleForFree: true,
+		publisher: { '@id': organizationId(options.site) },
+	};
+}
+
 export function websiteJsonLd(options: {
 	site: URL | undefined;
 	description: string;
@@ -554,6 +617,41 @@ export function websiteJsonLd(options: {
 		description: options.description,
 		inLanguage: 'en',
 		isAccessibleForFree: true,
-		publisher: organizationRef(options.site),
+		publisher: { '@id': organizationId(options.site) },
+	};
+}
+
+/**
+ * Combine multiple Schema.org documents into a single `@graph` and ensure any
+ * `#organization` reference resolves within the same JSON-LD payload.
+ */
+export function graphJsonLd(
+	site: URL | undefined,
+	documents: readonly Record<string, unknown>[],
+): Record<string, unknown> | null {
+	if (documents.length === 0) return null;
+	const orgId = organizationId(site);
+	const hasFullOrg = documents.some(
+		(node) => node['@type'] === 'Organization' && node['@id'] === orgId,
+	);
+	const referencesOrg = JSON.stringify(documents).includes(orgId);
+	if (documents.length === 1 && (!referencesOrg || hasFullOrg)) {
+		return documents[0]!;
+	}
+	const stripContext = (doc: Record<string, unknown>) => {
+		const { '@context': _ignored, ...rest } = doc;
+		return rest;
+	};
+	const nodes = documents.flatMap((doc) =>
+		Array.isArray(doc['@graph'])
+			? (doc['@graph'] as Record<string, unknown>[]).map(stripContext)
+			: [stripContext(doc)],
+	);
+	if (referencesOrg && !hasFullOrg) {
+		nodes.push(stripContext(organizationJsonLd({ site })));
+	}
+	return {
+		'@context': 'https://schema.org',
+		'@graph': nodes,
 	};
 }

@@ -5,8 +5,7 @@ import { bookSlugFromUsfm, isNumericChapter, isNumericVerse } from '../../lib/bi
 import { scriptureToPlainText, truncateWords } from '../../lib/bible/text';
 import { bookPath, chapterPath, encodedPath, versePath, versionPath } from '../../lib/bible/urls';
 import { READER_CACHE_CONTROL, setPageHeaders } from '../../lib/http';
-import { localePath } from '../../lib/i18n/locales';
-import { breadcrumbJsonLd, creativeWorkJsonLd } from '../../lib/seo';
+import { titleWithClause } from '../../lib/seo';
 import {
 	displayAbbreviation,
 	errorStatus,
@@ -47,8 +46,6 @@ export async function loadVersionVerse(context: PageContext) {
 		return context.notFound();
 	}
 
-	// Ahead of the version lookup for the same reason as the chapter route: an
-	// aliased book spelling is answerable from the URL alone.
 	if (!isCanonicalLocaleBookSlug(locale, bookSlug, bookUsfm)) {
 		return context.redirect(
 			encodedPath(versePath(requestedSlug, bookUsfm, chapterId, verseId, locale)),
@@ -83,10 +80,6 @@ export async function loadVersionVerse(context: PageContext) {
 			return context.notFound();
 		}
 
-		// Sliced out of the chapter's cache entry rather than fetched on its own.
-		// These pages are the largest crawlable surface on the site and the one no
-		// sitemap submits, so a key per verse was a guaranteed cold fetch per crawl;
-		// see getVerseHtml.
 		passage = await getVerseHtml(resolved.version.id, bookUsfm, chapterId, verseId);
 		if (!passage) {
 			return context.notFound();
@@ -103,23 +96,26 @@ export async function loadVersionVerse(context: PageContext) {
 	setPageHeaders(context.response, status, READER_CACHE_CONTROL);
 
 	const heading =
-		passage?.reference ||
-		(book && version
-			? `${book.title} ${requestedChapter}:${verseId} (${displayAbbreviation(version)})`
-			: 'Verse');
+		passage?.reference || (book ? `${book.title} ${requestedChapter}:${verseId}` : 'Verse');
 	const abbreviation = version ? displayAbbreviation(version) : '';
-	// Chapter pages carry the abbreviation but `passage.reference` does not,
-	// so verse titles used to silently drop the version.
 	const verseText = passage ? scriptureToPlainText(passage.content) : '';
 	const title = verseText
-		? `${heading} ${abbreviation} — ${truncateWords(verseText, 50)}`
-		: `${heading} ${abbreviation} · BibleHearth`.replace('  ', ' ');
+		? titleWithClause(heading, abbreviation, verseText)
+		: abbreviation
+			? `${heading} (${abbreviation}) · BibleHearth`
+			: `${heading} · BibleHearth`;
 	const description = verseText
 		? truncateWords(
 				`${verseText} — ${heading}, ${abbreviation}. Read the full chapter and compare translations.`,
 				155,
 			)
 		: `Read ${heading} on BibleHearth.`;
+
+	const versionHref = versionPath(slug, locale);
+	const bookHref = bookPath(slug, bookUsfm, locale);
+	const chapterHref = chapterPath(slug, bookUsfm, chapterId, locale);
+	const canonicalPath = versePath(slug, bookUsfm, chapterId, verseId, locale);
+	const compareHref = `/verse/${bookSlugFromUsfm(bookUsfm)}/${chapterId}/${verseId}`;
 
 	return {
 		requestedChapter,
@@ -129,6 +125,11 @@ export async function loadVersionVerse(context: PageContext) {
 		chapterId,
 		version,
 		slug,
+		versionHref,
+		bookHref,
+		chapterHref,
+		canonicalPath,
+		compareHref,
 		book: book ? projectBookLabel(book) : null,
 		passage,
 		status,

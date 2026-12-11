@@ -90,7 +90,7 @@ export const GENERATED_LOCALES: readonly Locale[] = [
 	{
 		code: 'zh',
 		prefix: 'zh',
-		htmlLang: 'zh',
+		htmlLang: 'zh-Hans',
 		apiLanguageRange: 'zh',
 		dir: 'ltr',
 		endonym: "中文",

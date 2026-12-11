@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import PageLayout from '../../components/PageLayout';
+import Breadcrumbs from '../../components/Breadcrumbs';
 import Figure from '../../components/Figure';
 import { STUDY_HUB_PATH } from '../../lib/paths';
 import { TOTAL_CHAPTERS } from '../../lib/bible/chapters';
@@ -18,6 +19,8 @@ export function About(data: Awaited<ReturnType<typeof loadAbout>>): ReactElement
 		site,
 		topicCount,
 		answerCount,
+		verseCount,
+		localizedWritten,
 		written,
 		unwritten,
 		title,
@@ -34,6 +37,8 @@ export function About(data: Awaited<ReturnType<typeof loadAbout>>): ReactElement
 			description={description}
 			canonicalPath={ABOUT_PATH}
 			image={share?.image}
+			imageWidth={share?.imageWidth}
+			imageHeight={share?.imageHeight}
 			imageAlt={share?.imageAlt}
 			jsonLd={[
 				breadcrumbJsonLd(context.site, [
@@ -53,11 +58,7 @@ export function About(data: Awaited<ReturnType<typeof loadAbout>>): ReactElement
 				}),
 			]}
 		>
-			<nav className="crumbs" aria-label="Breadcrumb">
-				<a href="/">Home</a>
-				<span>/</span>
-				<span>About</span>
-			</nav>
+			<Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'About' }]} />
 
 			<h1>About BibleHearth</h1>
 
@@ -80,9 +81,11 @@ export function About(data: Awaited<ReturnType<typeof loadAbout>>): ReactElement
 					there.
 				</p>
 				<p>
-					The rest is written here: {count(written)} chapter studies, {count(topicCount)} topic
-					pages and {count(answerCount)} answers to common Bible questions. BibleHearth is
-					responsible for that writing and for keeping it clear, accurate, and current.
+					The rest is written here: {count(written)} English chapter studies
+					{localizedWritten ? ` (plus ${count(localizedWritten)} in Spanish and Portuguese)` : ''},{' '}
+					{count(verseCount)} verse explanations, {count(topicCount)} topic pages, and{' '}
+					{count(answerCount)} answers to common Bible questions. BibleHearth is responsible for
+					that writing and for keeping it clear, accurate, and current.
 				</p>
 			</section>
 
@@ -146,6 +149,9 @@ export function About(data: Awaited<ReturnType<typeof loadAbout>>): ReactElement
 				</p>
 				<p>
 					Every study carries the month it was last reviewed. That date moves when the page does.
+					Spanish and Portuguese chapter studies are currently prepared with AI-assisted drafting
+					and automated checks rather than native theological review; corrections from readers in
+					any language go straight to the same inbox below.
 				</p>
 			</section>
 

@@ -16,7 +16,7 @@ export default function CopyrightNotice(props: Props) {
 				{version.publisher_url ? (
 					<p>
 						<a href={version.publisher_url} rel="noopener noreferrer">
-							Publisher information
+							{version.title} publisher information
 						</a>
 					</p>
 				) : null}

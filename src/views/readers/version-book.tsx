@@ -1,9 +1,9 @@
 import PageLayout from '../../components/PageLayout';
+import Breadcrumbs from '../../components/Breadcrumbs';
 import ChapterGrid from '../../components/ChapterGrid';
 import CopyrightNotice from '../../components/CopyrightNotice';
 import StatusMessage from '../../components/StatusMessage';
-import { bookPath, versionPath } from '../../lib/bible/urls';
-import { localePath } from '../../lib/i18n/locales';
+import { strings } from '../../lib/i18n/strings';
 import { breadcrumbJsonLd } from '../../lib/seo';
 import { displayAbbreviation } from '../../lib/bible/version-display';
 import type { loadVersionBook } from '../../loaders/readers/version-book';
@@ -11,55 +11,62 @@ import type { loadVersionBook } from '../../loaders/readers/version-book';
 type Model = Awaited<ReturnType<typeof loadVersionBook>>;
 
 export function renderVersionBook(model: Model) {
-	const { locale, bookUsfm, version, slug, book, status, bookTitle, versionLabel } = model;
+	const {
+		locale,
+		version,
+		slug,
+		versionHref,
+		canonicalPath,
+		book,
+		status,
+		bookTitle,
+		versionLabel,
+	} = model;
 	const site = new URL(model.site);
+	const t = strings(locale);
+	const ok = status === 200 && Boolean(version) && Boolean(book);
+
 	return (
 		<PageLayout
-			title={
-				status === 200
-					? `${bookTitle} (${versionLabel}) · BibleHearth`
-					: 'Book unavailable · BibleHearth'
-			}
+			title={ok ? `${bookTitle} (${versionLabel}) · BibleHearth` : 'Book unavailable · BibleHearth'}
 			description={
-				status === 200
+				ok
 					? `Read ${bookTitle} in the ${version?.localized_title || version?.title} by chapter.`
 					: 'This Bible book could not be loaded.'
 			}
 			lang={locale.htmlLang}
 			dir={locale.dir}
-			canonicalPath={bookPath(slug, bookUsfm, locale)}
+			canonicalPath={ok ? canonicalPath : undefined}
 			jsonLd={
-				version && book
+				ok && version && book
 					? breadcrumbJsonLd(site, [
-							{ name: 'BibleHearth', path: localePath(locale, '/') },
-							{
-								name: displayAbbreviation(version),
-								path: versionPath(slug, locale),
-							},
-							{ name: book.title, path: bookPath(slug, book.id, locale) },
+							{ name: 'BibleHearth', path: '/' },
+							{ name: displayAbbreviation(version), path: versionHref },
+							{ name: book.title, path: canonicalPath },
 						])
 					: undefined
 			}
 		>
-			{status !== 200 || !version || !book ? (
+			{!ok || !version || !book ? (
 				<StatusMessage
 					title="This book is unavailable"
 					message="The requested book could not be loaded for this Bible version."
 				/>
 			) : (
 				<>
-					<nav className="crumbs" aria-label="Breadcrumb">
-						<a href={localePath(locale, '/')}>Home</a>
-						<span>/</span>
-						<a href={versionPath(slug, locale)}>{displayAbbreviation(version)}</a>
-						<span>/</span>
-						<span>{book.title}</span>
-					</nav>
+					<Breadcrumbs
+						label={t.nav.breadcrumb}
+						items={[
+							{ label: t.home, href: '/' },
+							{ label: displayAbbreviation(version), href: versionHref },
+							{ label: book.title },
+						]}
+					/>
 					<h1>
 						{book.full_title || book.title}
 						<span className="muted"> ({displayAbbreviation(version)})</span>
 					</h1>
-					<p className="lede">Select a chapter to read.</p>
+					<p className="lede">{t.reader.selectChapter}</p>
 					<ChapterGrid versionSlug={slug} book={book} locale={locale} />
 					<CopyrightNotice version={version} />
 				</>

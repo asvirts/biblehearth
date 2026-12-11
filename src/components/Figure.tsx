@@ -12,7 +12,8 @@ export default function Figure({ figure }: Props) {
 				width={src.width}
 				height={src.height}
 				alt={figure.alt}
-				sizes="(max-width: 42rem) calc(100vw - 2.3rem), 42rem"
+				fetchPriority="high"
+				decoding="async"
 			/>
 			<figcaption>
 				<span className="figure-caption">{figure.caption}</span>

@@ -1,6 +1,7 @@
 ---
 question: What Does the Bible Say About Tattoos?
 label: Tattoos
+faqSubject: tattoos
 aliases:
   - is getting a tattoo a sin
   - Leviticus 19:28 tattoos
@@ -58,7 +59,7 @@ views:
           cutting it, closing with the phrase "I am the LORD".
       - usfm: LEV.19.18
         gloss: >-
-          Ten verses earlier, the same speech says "love your neighbour as
+          Ten verses earlier, the same speech says "love your neighbor as
           yourself," which Jesus calls the second greatest commandment. The
           chapter contains enduring moral instruction.
       - usfm: 1CO.6.19-20
@@ -198,13 +199,13 @@ caution:
 faqs:
   - q: Does Leviticus 19:28 forbid tattoos for Christians today?
     a: >-
-      That is the question in dispute, and the honest answer is that the verse does not
-      settle it by itself. It clearly prohibited something for ancient Israel.
-      Applying it today depends on whether the command is read as a universal
-      moral instruction or part of Israel's distinct religious life. Leviticus
-      19 contains both "love your neighbour as yourself" and a rule against
-      wearing two kinds of fabric. Most churches don't treat verse 28 as binding
-      law, and the New Testament never repeats it.
+      That is the question in dispute, and the verse does not settle it by
+      itself. It clearly prohibited something for ancient Israel. Applying it
+      today depends on whether the command is read as universal moral
+      instruction or part of Israel's distinct religious life. Leviticus 19
+      contains both "love your neighbor as yourself" and a rule against wearing
+      two kinds of fabric. Most churches don't treat verse 28 as binding law,
+      and the New Testament never repeats it.
   - q: Is getting a tattoo a sin?
     a: >-
       No mainstream Christian tradition teaches that a tattoo is automatically sinful,
@@ -286,7 +287,7 @@ The command clearly addressed ancient Israel. The disagreement concerns what
 kind of instruction it was and how Christians understand Old Testament law.
 
 Leviticus 19 is a good place to see the difficulty. In the space of one chapter
-it says "love your neighbour as yourself," which Jesus calls the second greatest
+it says "love your neighbor as yourself," which Jesus calls the second greatest
 commandment, and prohibits clothing made from two kinds of material, a rule
 Christians haven't generally applied for centuries. Both appear in the same
 voice and under God's authority. The chapter provides no labels to sort their

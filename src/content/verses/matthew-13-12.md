@@ -1,9 +1,35 @@
 ---
 usfm: MAT.13.12
 title: "What Does Matthew 13:12 Mean by Whoever Has Will Be Given More?"
+seoTitle: "Matthew 13:12 Explained: Whoever Has Will Be Given More"
 summary: >-
-  Jesus speaks about receiving and understanding his message of the kingdom.
-  In context, his saying follows the disciples' question about why he uses parables.
+  In Matthew 13:12, Jesus is speaking about receptive understanding of God's
+  kingdom, not financial wealth. Spoken immediately after the disciples ask why
+  he teaches in parables, the saying promises deeper insight to those who listen
+  and respond, while warning that hardened indifference loses even what it had.
+faqs:
+  - q: Is Matthew 13:12 about money or the rich getting richer?
+    a: >-
+      No. In context (Matthew 13:10-17), Jesus is answering why he uses parables
+      and speaking about spiritual insight into the kingdom of heaven—not
+      economic status or material wealth.
+  - q: What does "even what they have will be taken from them" mean in Matthew 13:12?
+    a: >-
+      It is a serious warning about resistant hearing. People who persistently
+      close their ears to Jesus' teaching forfeit even their initial exposure to
+      the truth, whereas receptive listeners like the disciples who ask for
+      clarity receive deeper understanding.
+  - q: Does struggling to understand a parable mean God has rejected me?
+    a: >-
+      No. The disciples themselves did not understand the parable of the sower
+      at first and asked Jesus to explain it (Matthew 13:10, 18). Sincere
+      questions reflect the open posture Jesus rewards rather than hardened
+      rejection.
+entity:
+  name: Matthew 13:12
+  sameAs:
+    - https://www.wikidata.org/wiki/Q64687187
+    - https://en.wikipedia.org/wiki/Matthew_13
 publishedAt: 2026-10-27
 reviewedAt: 2026-10-27
 sources:

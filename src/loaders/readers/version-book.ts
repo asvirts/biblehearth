@@ -2,8 +2,6 @@ import type { BibleVersion } from '@youversion/platform-core';
 import { isCanonicalLocaleBookSlug, usfmFromLocaleBookSlug } from '../../lib/bible/books';
 import { bookPath, encodedPath, versionPath } from '../../lib/bible/urls';
 import { READER_CACHE_CONTROL, setPageHeaders } from '../../lib/http';
-import { localePath } from '../../lib/i18n/locales';
-import { breadcrumbJsonLd } from '../../lib/seo';
 import {
 	displayAbbreviation,
 	errorStatus,
@@ -31,8 +29,6 @@ export async function loadVersionBook(context: PageContext) {
 		return context.notFound();
 	}
 
-	// Ahead of the version lookup for the same reason as the chapter route: an
-	// aliased book spelling is answerable from the URL alone.
 	if (!isCanonicalLocaleBookSlug(locale, bookSlug, bookUsfm)) {
 		return context.redirect(encodedPath(bookPath(requestedSlug, bookUsfm, locale)), 301);
 	}
@@ -72,13 +68,17 @@ export async function loadVersionBook(context: PageContext) {
 
 	const bookTitle = book?.title ?? bookSlug;
 	const versionLabel = version ? displayAbbreviation(version) : '';
+	const versionHref = versionPath(slug, locale);
+	const canonicalPath = bookPath(slug, bookUsfm, locale);
 
 	return {
 		locale,
 		bookUsfm,
 		version,
 		slug,
-		book: book ? projectChapterList(book) : null,
+		versionHref,
+		canonicalPath,
+		book: book ? projectChapterList(book, slug, locale) : null,
 		status,
 		bookTitle,
 		versionLabel,

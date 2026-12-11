@@ -132,7 +132,7 @@ related:
 entity:
   name: Anxiety
   sameAs:
-    - https://www.wikidata.org/wiki/Q2725637
+    - https://www.wikidata.org/wiki/Q154430
     - https://en.wikipedia.org/wiki/Anxiety
 sources:
   - naves
@@ -147,6 +147,7 @@ poverty, and unfamiliar responsibility, and the responses are just as concrete.
 People are given something to do with their fear and someone to bring it to.
 
 Context matters when reading these verses. A command on its own may sound like
-a rebuke. Within a letter from prison, a charge to a nervous successor, or a
+a rebuke. Within a letter from prison (see our closer look at
+[Philippians 4:6](/verse/philippians/4/6)), a charge to a nervous successor, or a
 psalm written during crisis, it becomes part of the company Scripture offers to
 people who are afraid.

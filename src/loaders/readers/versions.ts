@@ -1,8 +1,7 @@
 import type { BibleVersion } from '@youversion/platform-core';
 import { editionForSlug, editionStyle } from '../../lib/bible/editions';
-import { absoluteUrl, versionPath } from '../../lib/bible/urls';
+import { versionPath } from '../../lib/urls';
 import { READER_CACHE_CONTROL, setPageHeaders } from '../../lib/http';
-import { breadcrumbJsonLd, itemListJsonLd } from '../../lib/seo';
 import {
 	displayAbbreviation,
 	errorStatus,
@@ -29,15 +28,6 @@ export async function loadVersions(context: PageContext) {
 	context.response.status = status;
 	setPageHeaders(context.response, status, READER_CACHE_CONTROL);
 
-	/**
-	 * Each version paired with what we have written about it.
-	 *
-	 * The style label and the reading level are the two facts someone choosing a
-	 * translation is actually comparing, and both already exist in
-	 * lib/bible/editions.ts — the style derived from `approach` so the two can
-	 * never disagree. A version with no record still lists; it just lists without
-	 * them, which is the same fallback `/bible/<slug>` uses.
-	 */
 	const listed = versions.map((version) => {
 		const slug = versionSlug(version, versions);
 		const edition = editionForSlug(slug);
@@ -48,6 +38,7 @@ export async function loadVersions(context: PageContext) {
 			name: edition?.name ?? version.localized_title ?? version.title,
 			style: edition ? editionStyle(edition) : null,
 			grade: edition?.readingGrade ?? null,
+			bestFor: edition?.bestFor ?? null,
 		};
 	});
 

@@ -1,44 +1,53 @@
-import type { ReactElement } from 'react';
+import type { ComponentType } from 'react';
+import dynamic from 'next/dynamic';
 import type { PageKind } from './routes';
-import { Home } from '../../views/editorial/Home';
-import { Study } from '../../views/editorial/Study';
-import { TopicsIndex } from '../../views/editorial/TopicsIndex';
-import { TopicDetail } from '../../views/editorial/TopicDetail';
-import { AnswersIndex } from '../../views/editorial/AnswersIndex';
-import { AnswerDetail } from '../../views/editorial/AnswerDetail';
-import { About } from '../../views/editorial/About';
-import { Contact } from '../../views/editorial/Contact';
-import { Privacy } from '../../views/editorial/Privacy';
-import { Attributions } from '../../views/editorial/Attributions';
-import { renderStudyBook } from '../../views/readers/study-book';
-import { renderStudyChapter } from '../../views/readers/study-chapter';
-import { renderVersion } from '../../views/readers/version';
-import { renderVersionBook } from '../../views/readers/version-book';
-import { renderVersionChapter } from '../../views/readers/version-chapter';
-import { renderVersionVerse } from '../../views/readers/version-verse';
-import { renderVerseHub } from '../../views/readers/verse-hub';
-import { renderVerseOfTheDay } from '../../views/readers/verse-of-the-day';
-import { renderVersions } from '../../views/readers/versions';
-import { renderNotFound } from '../../views/readers/not-found';
-export const views: Record<PageKind, (model: never) => ReactElement> = {
-	Home,
-	Study,
-	TopicsIndex,
-	TopicDetail,
-	AnswersIndex,
-	AnswerDetail,
-	About,
-	Contact,
-	Privacy,
-	Attributions,
-	StudyBook: renderStudyBook,
-	StudyChapter: renderStudyChapter,
-	Version: renderVersion,
-	VersionBook: renderVersionBook,
-	VersionChapter: renderVersionChapter,
-	VersionVerse: renderVersionVerse,
-	VerseHub: renderVerseHub,
-	VerseOfTheDay: renderVerseOfTheDay,
-	Versions: renderVersions,
-	NotFound: renderNotFound,
+
+/**
+ * Each page kind is code-split via `next/dynamic` (with SSR enabled by default)
+ * so visiting one route never downloads the markup and helpers of the other 19 views.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const views: Record<PageKind, ComponentType<any>> = {
+	Home: dynamic(() => import('../../views/editorial/Home').then((m) => m.Home)),
+	Study: dynamic(() => import('../../views/editorial/Study').then((m) => m.Study)),
+	TopicsIndex: dynamic(() =>
+		import('../../views/editorial/TopicsIndex').then((m) => m.TopicsIndex),
+	),
+	TopicDetail: dynamic(() =>
+		import('../../views/editorial/TopicDetail').then((m) => m.TopicDetail),
+	),
+	AnswersIndex: dynamic(() =>
+		import('../../views/editorial/AnswersIndex').then((m) => m.AnswersIndex),
+	),
+	AnswerDetail: dynamic(() =>
+		import('../../views/editorial/AnswerDetail').then((m) => m.AnswerDetail),
+	),
+	About: dynamic(() => import('../../views/editorial/About').then((m) => m.About)),
+	Contact: dynamic(() => import('../../views/editorial/Contact').then((m) => m.Contact)),
+	Privacy: dynamic(() => import('../../views/editorial/Privacy').then((m) => m.Privacy)),
+	Attributions: dynamic(() =>
+		import('../../views/editorial/Attributions').then((m) => m.Attributions),
+	),
+	StudyBook: dynamic(() =>
+		import('../../views/readers/study-book').then((m) => m.renderStudyBook),
+	),
+	StudyChapter: dynamic(() =>
+		import('../../views/readers/study-chapter').then((m) => m.renderStudyChapter),
+	),
+	Version: dynamic(() => import('../../views/readers/version').then((m) => m.renderVersion)),
+	VersionBook: dynamic(() =>
+		import('../../views/readers/version-book').then((m) => m.renderVersionBook),
+	),
+	VersionChapter: dynamic(() =>
+		import('../../views/readers/version-chapter').then((m) => m.renderVersionChapter),
+	),
+	VersionVerse: dynamic(() =>
+		import('../../views/readers/version-verse').then((m) => m.renderVersionVerse),
+	),
+	VerseHub: dynamic(() => import('../../views/readers/verse-hub').then((m) => m.renderVerseHub)),
+	VerseOfTheDay: dynamic(() =>
+		import('../../views/readers/verse-of-the-day').then((m) => m.renderVerseOfTheDay),
+	),
+	Versions: dynamic(() => import('../../views/readers/versions').then((m) => m.renderVersions)),
+	NotFound: dynamic(() => import('../../views/readers/not-found').then((m) => m.renderNotFound)),
 };

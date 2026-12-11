@@ -3,7 +3,7 @@ title: Gratitude
 aliases: [thankfulness, giving thanks, thanksgiving, grateful]
 shortAnswer: >-
   Scripture presents thanksgiving as a practice that can continue even when a
-  grateful mood is absent. First Thessalonians says to give thanks *in* every
+  grateful mood is absent. First Thessalonians says to give thanks "in" every
   circumstance; it doesn't ask people to call every circumstance good.
   Biblical gratitude often grows through memory, as people recall God's
   character and past actions.
@@ -64,7 +64,7 @@ groups:
           draws attention to the nine who went on their way.
 misuse: >-
   The single most common error is reading 1 Thessalonians 5:18 as "give thanks
-  for all circumstances." The verse says *in*. It allows gratitude to accompany
+  for all circumstances." The verse says "in." It allows gratitude to accompany
   suffering without requiring someone to be glad about the harm. Misusing the
   verse can pressure grieving or abused people to call their pain a gift, which
   Scripture never asks them to do. Gratitude also isn't a way to deny grief.
@@ -74,8 +74,8 @@ misuse: >-
 faqs:
   - q: Does the Bible say to give thanks for everything?
     a: >-
-      1 Thessalonians 5:18 says to give thanks *in* all circumstances, not
-      *for* them. That wording asks for gratitude that persists through hardship
+      1 Thessalonians 5:18 says to give thanks "in" all circumstances, not
+      "for" them. That wording asks for gratitude that persists through hardship
       without requiring anyone to call the hardship good. Ephesians 5:20 uses
       broader language, but the same Bible also contains Lamentations and
       psalms of unresolved complaint.
@@ -88,7 +88,7 @@ faqs:
 related: [peace, hope, prayer]
 entity:
   name: Gratitude
-  sameAs: [https://www.wikidata.org/wiki/Q1067697, https://en.wikipedia.org/wiki/Gratitude]
+  sameAs: [https://www.wikidata.org/wiki/Q2728730, https://en.wikipedia.org/wiki/Gratitude]
 sources: [naves, torreys, editorial]
 publishedAt: 2026-08-17
 reviewedAt: 2026-08-21

@@ -206,7 +206,7 @@ faqs:
       It is an instruction to the person with the power, and in a household where a
       father's authority was close to absolute it was pointed. The verb means to
       goad or exasperate through sustained unfairness, mockery, or unreasonable
-      demands that build resentment. Paul
+      demands that build resentment. What Paul
       puts in its place is bringing them up in the discipline and instruction of the
       Lord, so correction remains part of parenting. The warning makes parents
       responsible for how their use of authority affects their children.

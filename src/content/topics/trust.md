@@ -42,7 +42,7 @@ groups:
           psalm places confidence in God's name above confidence in weapons.
       - usfm: PSA.118.8
         gloss: >-
-          Sitting near the centre of the Hebrew Bible, this line prefers refuge
+          Sitting near the center of the Hebrew Bible, this line prefers refuge
           in God over making people the final source of security.
       - usfm: PRO.11.28
         gloss: >-
@@ -94,8 +94,8 @@ related:
 entity:
   name: Trust
   sameAs:
-    - https://www.wikidata.org/wiki/Q205985
-    - https://en.wikipedia.org/wiki/Trust_(social_science)
+    - https://www.wikidata.org/wiki/Q659974
+    - https://en.wikipedia.org/wiki/Trust_(sentiment)
 sources:
   - naves
   - torreys

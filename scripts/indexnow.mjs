@@ -57,25 +57,89 @@ const KEY_FILE = /^([a-zA-Z0-9-]{8,128})\.txt$/;
  * which is what the chapter-brief skill generates and what the collection ids
  * already are.
  */
+const SEARCH_SLUG = {
+	pt: { PSA: 'salmo' },
+	'pt-pt': { PSA: 'salmo' },
+	ru: { PSA: 'псалом' },
+	ro: { PSA: 'psalmul' },
+};
+
+const SEPTUAGINT_LOCALES = new Set(['ru', 'ro', 'sr']);
+
+function septuagintPsalm(hebrew) {
+	if (hebrew === 9 || hebrew === 10) return 9;
+	if (hebrew === 114 || hebrew === 115) return 113;
+	if (hebrew === 116) return 114;
+	if (hebrew === 147) return 146;
+	return hebrew <= 8 || hebrew >= 148 ? hebrew : hebrew - 1;
+}
+
+const localeSlugCache = new Map();
+async function localizedBookSlug(locale, usfm) {
+	if (SEARCH_SLUG[locale]?.[usfm]) return SEARCH_SLUG[locale][usfm];
+	if (!localeSlugCache.has(locale)) {
+		const map = new Map();
+		try {
+			const src = await readFile(
+				fileURLToPath(new URL(`src/lib/bible/books/${locale}.ts`, root)),
+				'utf8',
+			);
+			for (const match of src.matchAll(/usfm:\s*'([^']+)',\s*slug:\s*'([^']+)'/g)) {
+				map.set(match[1], match[2]);
+			}
+		} catch {
+			// Fall back to empty map if locale table is absent.
+		}
+		localeSlugCache.set(locale, map);
+	}
+	return localeSlugCache.get(locale)?.get(usfm) ?? null;
+}
+
+function parseFrontmatterUsfm(body) {
+	const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(body);
+	const m = fm?.[1].match(/^usfm:\s*["']?([A-Z0-9]{3}\.\d+(?:\.\d+)?)["']?\s*$/m);
+	return m?.[1] ?? null;
+}
+
 const AUTHORED = [
 	{
 		dir: 'src/content/chapters',
-		// A new brief also changes the book page it is listed on, which marks
-		// which of its chapters have been written up.
-		urls: (id) => {
+		recursive: true,
+		urls: async (relativeId, body) => {
+			const slash = relativeId.indexOf('/');
+			const locale = slash > 0 ? relativeId.slice(0, slash) : '';
+			const id = slash > 0 ? relativeId.slice(slash + 1) : relativeId;
 			const cut = id.lastIndexOf('-');
-			const book = id.slice(0, cut);
-			const chapter = id.slice(cut + 1);
-			return cut < 1 || !/^\d+$/.test(chapter) ? [] : [`/${book}/${chapter}`, `/${book}`];
+			const englishBook = id.slice(0, cut);
+			const chapterStr = id.slice(cut + 1);
+			if (cut < 1 || !/^\d+$/.test(chapterStr)) return [];
+			if (!locale) {
+				return [`/${englishBook}/${chapterStr}`, `/${englishBook}`, '/study'];
+			}
+			const usfm = parseFrontmatterUsfm(body);
+			const bookUsfm = usfm?.split('.')[0];
+			if (!bookUsfm) return [];
+			const slug = await localizedBookSlug(locale, bookUsfm);
+			if (!slug) return [];
+			const chapterNum =
+				bookUsfm === 'PSA' && SEPTUAGINT_LOCALES.has(locale)
+					? septuagintPsalm(Number(chapterStr))
+					: Number(chapterStr);
+			return [`/${locale}/${slug}/${chapterNum}`, `/${locale}/${slug}`];
 		},
 	},
-	{ dir: 'src/content/topics', urls: (id) => [`/topics/${id}`] },
-	{ dir: 'src/content/answers', urls: (id) => [`/answers/${id}`] },
+	{ dir: 'src/content/topics', recursive: false, urls: async (id) => [`/topics/${id}`, '/topics'] },
+	{
+		dir: 'src/content/answers',
+		recursive: false,
+		urls: async (id) => [`/answers/${id}`, '/answers'],
+	},
 	{
 		dir: 'src/content/verses',
-		urls: (id) => {
+		recursive: false,
+		urls: async (id) => {
 			const match = /^(.*)-(\d+)-(\d+)$/.exec(id);
-			return match ? [`/verse/${match[1]}/${match[2]}/${match[3]}`] : [];
+			return match ? [`/verse/${match[1]}/${match[2]}/${match[3]}`, '/study'] : [];
 		},
 	},
 ];
@@ -316,32 +380,42 @@ async function changedUrls() {
  * last. Sorted first, so the value depends on the contents and not on the order
  * the directory came back in.
  */
+async function collectFiles(directory, recursive, prefix = '') {
+	let entries;
+	try {
+		entries = await readdir(directory, { withFileTypes: true });
+	} catch {
+		return [];
+	}
+	const results = [];
+	for (const entry of entries) {
+		const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+		if (entry.isDirectory()) {
+			if (recursive) {
+				results.push(...(await collectFiles(join(directory, entry.name), true, rel)));
+			}
+		} else if (entry.isFile() && /\.mdx?$/.test(entry.name)) {
+			results.push(rel);
+		}
+	}
+	return results;
+}
+
 async function fingerprints() {
 	const parts = new Map();
 
-	for (const { dir, urls } of AUTHORED) {
+	for (const { dir, recursive, urls } of AUTHORED) {
 		const absolute = fileURLToPath(new URL(`${dir}/`, root));
-		let names;
-		try {
-			names = await readdir(absolute);
-		} catch {
-			// A collection that does not exist yet is not an error.
-			continue;
-		}
+		const files = await collectFiles(absolute, recursive);
 
-		for (const name of names) {
-			if (!/\.mdx?$/.test(name)) {
-				continue;
-			}
-			const body = await readFile(join(absolute, name), 'utf8');
-			// Drafts render noindex and are kept out of every sitemap, so
-			// announcing one would be pointing Bing at a page it must not index.
+		for (const rel of files) {
+			const body = await readFile(join(absolute, rel), 'utf8');
 			if (isDraft(body)) {
 				continue;
 			}
 
 			const hash = digest(body);
-			for (const path of urls(name.replace(/\.mdx?$/, ''))) {
+			for (const path of await urls(rel.replace(/\.mdx?$/, ''), body)) {
 				const url = canonical(path);
 				parts.set(url, [...(parts.get(url) ?? []), hash]);
 			}
@@ -391,7 +465,11 @@ async function sitemapUrls() {
 	const found = [];
 
 	for (const child of children) {
-		found.push(...locs(await fetchText(new URL(child))));
+		try {
+			found.push(...locs(await fetchText(new URL(child))));
+		} catch (error) {
+			console.warn(`Skipping ${child}: ${error?.message ?? error}`);
+		}
 	}
 
 	return found.map(canonical);

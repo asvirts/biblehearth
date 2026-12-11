@@ -114,9 +114,9 @@ glossary:
       A binding relationship established through promises and obligations, often
       closer to a treaty than a modern contract. Verse 18 is the Bible's first use
       of the word.
-  - term: found favour
+  - term: found favor
     plain: >-
-      The wording "Noah, however, found favour." captures the turn in verse 8. The
+      The wording "Noah, however, found favor" captures the turn in verse 8. The
       Hebrew word is also translated "grace." Noah receives favor in verse 8
       before verse 9 describes him as righteous, an order many readers consider
       significant.
@@ -198,7 +198,7 @@ faqs:
       Genesis does not present Noah as sinless. The word "blameless" often means whole or
       marked by integrity, and the phrase "in his generation" places his life against
       the violence around him. His later drunkenness also shows that he remained
-      fallible. This chapter commends his faithful direction and obedience.
+      fallible. Genesis 6 commends his faithful direction and obedience.
   - q: What was gopher wood?
     a: >-
       Its identity is unknown. The Hebrew word appears only in verse 14, and several
@@ -230,8 +230,10 @@ Verses 11 through 13 sharpen the accusation by repeating the word "violence." Th
 problem includes cruelty, oppression, and the harm people inflict on one another.
 The repetition keeps that human suffering in view when the judgment is announced.
 
-The opening four verses remain difficult. The sons of God, the 120 years, and the
-Nephilim have produced several serious interpretations, and Genesis provides too
+The opening four verses remain difficult. The
+[sons of God in Genesis 6](/answers/sons-of-god-genesis-6), the 120 years, and the
+[Nephilim](/answers/nephilim-in-the-bible) have produced several serious
+interpretations, and Genesis provides too
 little information to settle every question. The flood narrative can still be
 followed without choosing among those views.
 

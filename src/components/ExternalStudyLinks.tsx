@@ -20,6 +20,7 @@ export default function ExternalStudyLinks(props: Props) {
 							<li key={link.href}>
 								<a href={link.href} rel="noopener" target="_blank">
 									{link.label}
+									<span className="sr-only"> (opens in a new tab)</span>
 								</a>
 								<span className="external-publisher">{link.publisher}</span>
 								<p>{link.note}</p>

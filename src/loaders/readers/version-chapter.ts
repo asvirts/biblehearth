@@ -1,16 +1,19 @@
 import type { BiblePassage, BibleVersion } from '@youversion/platform-core';
-import { verseAnswerIndex } from '../../lib/answers';
-import { isCanonicalLocaleBookSlug, usfmFromLocaleBookSlug } from '../../lib/bible/books';
+import { verseAnswerIndex, type AnswerRef } from '../../lib/answers';
+import {
+	bookSlug as localeBookSlug,
+	isCanonicalLocaleBookSlug,
+	usfmFromLocaleBookSlug,
+} from '../../lib/bible/books';
 import { chapterBriefIndex, chapterStudyPath } from '../../lib/commentary';
 import { displayChapterNumber, hebrewChapter } from '../../lib/bible/psalms';
 import { localeChapterReference } from '../../lib/bible/refs';
 import { chapterUsfm, isNumericChapter } from '../../lib/bible/usfm';
 import { scriptureToPlainText, truncateWords } from '../../lib/bible/text';
-import { topicPath, verseTopicIndex } from '../../lib/topics';
+import { verseTopicIndex, type TopicRef } from '../../lib/topics';
 import { bookPath, chapterPath, encodedPath, versionPath } from '../../lib/bible/urls';
 import { READER_CACHE_CONTROL, setPageHeaders } from '../../lib/http';
-import { localePath } from '../../lib/i18n/locales';
-import { breadcrumbJsonLd, creativeWorkJsonLd } from '../../lib/seo';
+import { strings } from '../../lib/i18n/strings';
 import {
 	adjacentReadableChapter,
 	chapterExists,
@@ -51,6 +54,7 @@ export async function loadVersionChapter(context: PageContext) {
 	const bookSlug = context.params.book;
 	const requestedChapter = context.params.chapter;
 	const locale = context.locals.locale;
+	const t = strings(locale);
 
 	if (!requestedSlug || !bookSlug || !requestedChapter || !isNumericChapter(requestedChapter)) {
 		return context.notFound();
@@ -63,13 +67,6 @@ export async function loadVersionChapter(context: PageContext) {
 		return context.notFound();
 	}
 
-	/**
-	 * Ahead of `resolveVersion` deliberately, not folded into the version redirect
-	 * below: the book spelling is knowable from the URL alone, so an aliased path
-	 * costs no upstream call to turn away. A URL that is aliased in both segments
-	 * takes two hops, which is the price of not spending a licensed fetch to
-	 * discover that the first hop was avoidable.
-	 */
 	if (!isCanonicalLocaleBookSlug(locale, bookSlug, bookUsfm)) {
 		return context.redirect(
 			encodedPath(chapterPath(requestedSlug, bookUsfm, chapterId, locale)),
@@ -112,11 +109,6 @@ export async function loadVersionChapter(context: PageContext) {
 		}
 		({ book, passage } = selected);
 
-		// These drive the Previous/Next links in the body and the `rel="prev"` and
-		// `rel="next"` pair in the head. `adjacentReadableChapter` is what makes the
-		// second one honest: it walks past book intros and non-numeric chapters and
-		// crosses into the next book, so the sequence it states is the sequence a
-		// reader actually gets rather than an assumption that chapter + 1 exists.
 		const previous = adjacentReadableChapter(index, book.id, chapterId, 'previous');
 		const next = adjacentReadableChapter(index, book.id, chapterId, 'next');
 		previousHref = previous ? chapterPath(slug, previous.bookId, previous.chapterId, locale) : null;
@@ -132,16 +124,16 @@ export async function loadVersionChapter(context: PageContext) {
 	context.response.status = status;
 	setPageHeaders(context.response, status, READER_CACHE_CONTROL);
 
-	// Reverse index: which topics and answers cite this chapter. Computed, never
-	// hand-kept, so a citation added to a topic or answer surfaces here on deploy.
 	const chapterKey = book ? `${book.id}.${chapterId}` : '';
-	const [{ byChapter: topicsByChapter }, { byChapter: answersByChapter }, briefs] =
-		await Promise.all([verseTopicIndex(), verseAnswerIndex(), chapterBriefIndex(locale)]);
-	const chapterTopics = book ? (topicsByChapter.get(chapterKey) ?? []) : [];
-	const chapterAnswers = book ? (answersByChapter.get(chapterKey) ?? []) : [];
-	// The study page is version-agnostic, so its link has to earn the click on its
-	// own wording: a reader who has just finished the chapter needs to know whether
-	// a written summary is waiting or only the commentary notes.
+	const [topicsIndex, answersIndex, briefs] = await Promise.all([
+		locale.prefix ? Promise.resolve({ byChapter: new Map<string, TopicRef[]>() }) : verseTopicIndex(),
+		locale.prefix ? Promise.resolve({ byChapter: new Map<string, AnswerRef[]>() }) : verseAnswerIndex(),
+		chapterBriefIndex(locale),
+	]);
+	const chapterTopics =
+		!locale.prefix && book ? (topicsIndex.byChapter.get(chapterKey) ?? []) : [];
+	const chapterAnswers =
+		!locale.prefix && book ? (answersIndex.byChapter.get(chapterKey) ?? []) : [];
 	const chapterBrief = book ? briefs.get(chapterKey) : undefined;
 
 	const reference = book ? localeChapterReference(locale, book.id, chapterId) : 'Chapter';
@@ -150,25 +142,19 @@ export async function loadVersionChapter(context: PageContext) {
 	const heading = book && version ? `${reference} (${abbreviation})` : 'Chapter';
 
 	const snippet = passage ? scriptureToPlainText(passage.content) : '';
-	/**
-	 * No Scripture in a chapter title, unlike the verse pages.
-	 *
-	 * Putting it there was meant to catch the way people search ("the lord is my
-	 * shepherd") rather than only the reference, and at verse level that works. A
-	 * chapter snippet begins at verse 1 and runs for a chapter, so it could only
-	 * ever appear cut — and a title that opens with 52 characters of Genesis 1:1
-	 * matches the same phrase on 1,189 other pages while pushing the one thing that
-	 * distinguishes this one, the reference and the translation, out of view. Bing
-	 * wants 25-65 characters; this stays inside that at both ends for every book
-	 * name in the canon.
-	 */
 	const title =
 		book && version
-			? `${reference} (${abbreviation}) — Read Online Free`
+			? `${reference} (${abbreviation}) — ${t.reader.readOnlineFree}`
 			: 'Read the Bible Online Free · BibleHearth';
 	const description = snippet
-		? truncateWords(`${reference} in the ${abbreviation}: ${snippet}`, 155)
+		? truncateWords(`${reference} (${abbreviation}): ${snippet}`, 155)
 		: `Read ${heading} on BibleHearth.`;
+
+	const versionHref = versionPath(slug, locale);
+	const bookHref = bookPath(slug, bookUsfm, locale);
+	const canonicalPath = chapterPath(slug, bookUsfm, chapterId, locale);
+	const studyHref = chapterStudyPath(bookUsfm, chapterId, locale);
+	const currentBookSlug = localeBookSlug(locale, bookUsfm);
 
 	return {
 		locale,
@@ -176,7 +162,12 @@ export async function loadVersionChapter(context: PageContext) {
 		chapterId,
 		version,
 		slug,
-		index: index && book ? projectReaderToolbar(index, book.id) : null,
+		versionHref,
+		bookHref,
+		canonicalPath,
+		studyHref,
+		currentBookSlug,
+		index: index && book ? projectReaderToolbar(index, book.id, locale) : null,
 		book: book ? projectBookLabel(book) : null,
 		catalog: projectVersionOptions(catalog),
 		passage,

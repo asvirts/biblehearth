@@ -1,6 +1,7 @@
 ---
 question: Who Were the Nephilim in the Bible?
 label: Nephilim
+faqSubject: the Nephilim
 aliases:
   - what does Nephilim mean
   - were the Nephilim giants
@@ -11,7 +12,7 @@ aliases:
   - giants in the Bible
 shortAnswer: >-
   The Nephilim appear only in Genesis 6:4 and Numbers 13:33, and neither verse
-  defines the name. The Septuagint translated it with the Greek word *gigantes*,
+  defines the name. The Septuagint translated it with the Greek word gigantes,
   which led to "giants" in English Bibles. The Hebrew may mean "fallen ones,"
   though the etymology is uncertain. Readers variously understand them as the
   offspring of the sons of God, a formidable people already present in the
@@ -30,7 +31,7 @@ views:
       A straightforward reading of the sentence can connect the Nephilim with
       the children just described, and the earliest recorded interpreters made
       that connection. The Book of the Watchers identifies giants as children of
-      descending angels. The Septuagint's word *gigantes* also carried the Greek
+      descending angels. The Septuagint's word gigantes also carried the Greek
       association of earth-born children of gods, not merely unusual height.
       Verse 4 places the Nephilim, the unions, and the mighty men in one sentence,
       so the final clause can be read as naming what those unions produced. This
@@ -39,7 +40,7 @@ views:
     objection: >-
       The Hebrew stops short of making that identification. It says the
       Nephilim were present "in those days, and also afterward," then says the
-      unions produced *gibborim*, mighty men. Reading the Nephilim and *gibborim*
+      unions produced gibborim, mighty men. Reading the Nephilim and gibborim
       as one group is possible, but it remains an inference. The words "also
       afterward" create another difficulty because offspring of pre-flood unions
       shouldn't remain after a flood that killed everything breathing.
@@ -128,12 +129,12 @@ views:
     support: >-
       The surrounding context emphasizes human wickedness and violence. A few
       verses later, God gives the earth's violence as the reason for the flood.
-      The word *gibborim* commonly refers to warriors and champions, including
+      The word gibborim commonly refers to warriors and champions, including
       Nimrod, without implying supernatural ancestry. This reading also follows
       naturally if the sons of God are Sethites or ancient kings: powerful men
       who take whatever they want create a culture of violent warlords.
     objection: >-
-      The etymology is uncertain. Connecting *nephilim* to *naphal*, "to fall,"
+      The etymology is uncertain. Connecting nephilim to naphal, "to fall,"
       is plausible but contested, and no biblical writer defines the word that
       way. Numbers 13:33 also uses the name while describing people of
       extraordinary size, suggesting a physical association beyond character.
@@ -219,16 +220,16 @@ faqs:
   - q: What does the word Nephilim mean?
     a: >-
       "Fallen ones" is the most common proposal, based on the Hebrew root
-      *naphal*, "to fall," but that connection is reconstructed and debated.
+      naphal, "to fall," but that connection is reconstructed and debated.
       Some scholars propose an Aramaic word for giant. Others understand the
       sense actively as people who fall upon others, or raiders. No verse defines
-      the term, so most modern translations leave it as *Nephilim*.
+      the term, so most modern translations leave it as Nephilim.
   - q: Are the Anakim and Rephaim the same as the Nephilim?
     a: >-
       Numbers 13:33 links the descendants of Anak to the Nephilim, and
       Deuteronomy 2 groups the Anakim, the Emim, and the Zamzummim together as
       Rephaim under different regional names. So the Bible relates them, but it
-      never says they are identical. *Rephaim* in particular can also function
+      never says they are identical. Rephaim in particular can also function
       elsewhere as a word for the dead. The likeliest reading is that Anakim and
       Rephaim were actual peoples whom Israelite tradition associated with an
       older, half-remembered reputation.

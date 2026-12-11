@@ -71,6 +71,12 @@ export async function loadVerseOfTheDay(context: PageContext) {
 			error instanceof BibleUnavailableError ? error.message : 'Please try again in a moment.';
 	}
 
+	if (status === 200 && (!version || !votd || !passage)) {
+		status = 503;
+		errorTitle = 'The verse of the day is temporarily unavailable';
+		errorMessage = 'Scripture could not be loaded right now. Please try again in a moment.';
+	}
+
 	context.response.status = status;
 	setPageHeaders(context.response, status, HOME_CACHE_CONTROL);
 

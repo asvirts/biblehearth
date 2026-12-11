@@ -1,7 +1,8 @@
 import PageLayout from '../../components/PageLayout';
+import Breadcrumbs from '../../components/Breadcrumbs';
 import StatusMessage from '../../components/StatusMessage';
-import { absoluteUrl } from '../../lib/bible/urls';
-import { breadcrumbJsonLd, itemListJsonLd } from '../../lib/seo';
+import { absoluteUrl } from '../../lib/urls';
+import { breadcrumbJsonLd, collectionPageJsonLd, itemListJsonLd } from '../../lib/seo';
 import type { loadVersions } from '../../loaders/readers/versions';
 
 type Model = Awaited<ReturnType<typeof loadVersions>>;
@@ -9,35 +10,51 @@ type Model = Awaited<ReturnType<typeof loadVersions>>;
 export function renderVersions(model: Model) {
 	const { status, errorTitle, errorMessage, listed } = model;
 	const site = new URL(model.site);
+	const ok = status === 200;
+	const description =
+		'Every English Bible translation on BibleHearth, compared: how literal each one is, how easy it is to read, and which to choose when you are starting out.';
+	const compared = listed.filter((item) => item.style || item.grade || item.bestFor);
+
 	return (
 		<PageLayout
 			title="Compare Bible Translations | Which One Should You Read?"
-			description="Every English Bible translation on BibleHearth, compared: how literal each one is, how easy it is to read, and which to choose when you are starting out."
-			canonicalPath="/versions"
-			jsonLd={[
-				breadcrumbJsonLd(site, [
-					{ name: 'BibleHearth', path: '/' },
-					{ name: 'Versions', path: '/versions' },
-				]),
-				itemListJsonLd({
-					name: 'English Bible translations on BibleHearth',
-					items: listed.map((item) => ({
-						name: item.name,
-						url: absoluteUrl(site, item.path),
-					})),
-				}),
-			]}
+			description={description}
+			canonicalPath={ok ? '/versions' : undefined}
+			activeNav="versions"
+			jsonLd={
+				ok
+					? [
+							breadcrumbJsonLd(site, [
+								{ name: 'BibleHearth', path: '/' },
+								{ name: 'Versions', path: '/versions' },
+							]),
+							collectionPageJsonLd({
+								site,
+								path: '/versions',
+								name: 'English Bible translations on BibleHearth',
+								description,
+							}),
+							...(listed.length
+								? [
+										itemListJsonLd({
+											name: 'English Bible translations on BibleHearth',
+											items: listed.map((item) => ({
+												name: item.name,
+												url: absoluteUrl(site, item.path),
+											})),
+										}),
+									]
+								: []),
+						]
+					: undefined
+			}
 		>
-			{status !== 200 ? (
+			{!ok ? (
 				<StatusMessage title={errorTitle} message={errorMessage} />
 			) : (
 				<div className="stack">
 					<section>
-						<nav className="crumbs" aria-label="Breadcrumb">
-							<a href="/">Home</a>
-							<span>/</span>
-							<span>Versions</span>
-						</nav>
+						<Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Versions' }]} />
 						<h1>Which Bible translation should you read?</h1>
 						<p className="lede">
 							Every translation here was produced from the Hebrew and Greek by a team of scholars.
@@ -45,6 +62,38 @@ export function renderVersions(model: Model) {
 							readability. Those choices can help you find a Bible that fits the way you read.
 						</p>
 					</section>
+
+					{compared.length > 0 ? (
+						<section>
+							<h2>Translations at a glance</h2>
+							<div className="table-wrap">
+								<table className="comparison-table">
+									<thead>
+										<tr>
+											<th scope="col">Translation</th>
+											<th scope="col">Style</th>
+											<th scope="col">Reading level</th>
+											<th scope="col">Best for</th>
+										</tr>
+									</thead>
+									<tbody>
+										{compared.map((item) => (
+											<tr key={item.slug}>
+												<td>
+													<a href={item.path}>
+														<strong>{item.abbr}</strong> — {item.name}
+													</a>
+												</td>
+												<td>{item.style ?? '—'}</td>
+												<td>{item.grade ?? '—'}</td>
+												<td>{item.bestFor ?? '—'}</td>
+											</tr>
+										))}
+									</tbody>
+								</table>
+							</div>
+						</section>
+					) : null}
 
 					<section>
 						<h2>The main difference between translations</h2>

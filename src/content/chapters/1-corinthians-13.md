@@ -68,7 +68,7 @@ themes:
       about endurance.
   - name: Agape seeks another person's good
     explanation: >-
-      Paul's word *agape* describes committed goodwill expressed in action. That
+      Paul's word agape describes committed goodwill expressed in action. That
       is why he can list behaviors and command love within a community. The
       chapter's first setting isn't romance; it is shared life among people who
       didn't choose one another and weren't treating one another well.

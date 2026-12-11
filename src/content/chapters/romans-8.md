@@ -59,7 +59,7 @@ outline:
 themes:
   - name: No condemnation describes a present standing
     explanation: >-
-      Verse 1 says there is *now* no condemnation for those in Christ. Paul describes
+      Verse 1 says there is now no condemnation for those in Christ. Paul describes
       a current legal standing instead of a probable future outcome. A person who feels
       disqualified by repeated failure can begin here: belonging to Christ determines
       the verdict.
@@ -146,7 +146,7 @@ keyVerses:
       all creation. None can sever believers from God's love in Christ.
 caution: >-
   Romans 8:28 should never be used to call a tragedy good or to hurry someone through
-  grief. Paul says God works *in* all things toward the purpose named in verse 29:
+  grief. Paul says God works in all things toward the purpose named in verse 29:
   shaping his people into Christ's likeness. A few verses earlier, he allows creation,
   believers, and the Spirit to groan. Verse 1 also does not make conduct irrelevant;
   verses 5 through 13 describe the Spirit's transforming work. "No condemnation"
@@ -158,7 +158,7 @@ faqs:
   - q: What does "no condemnation" in Romans 8:1 mean?
     a: >-
       For someone who belongs to Jesus, the guilty verdict has been dealt with. Paul
-      uses the present tense: there is *now* no condemnation. Sin and conduct still
+      uses the present tense: there is now no condemnation. Sin and conduct still
       matter, as the following verses about life in the Spirit show. Yet failure does
       not cause God to recalculate a believer's standing each day.
   - q: Does Romans 8:28 mean everything that happens to me is good?

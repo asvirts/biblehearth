@@ -2,7 +2,7 @@
 title: Money
 aliases: [finances, wealth, giving, debt, greed, tithing]
 shortAnswer: >-
-  First Timothy says the *love* of money is *a* root of all kinds of evil. The
+  First Timothy says the love of money is a root of all kinds of evil. The
   familiar saying that money itself is the root of every evil drops both
   qualifications. Scripture focuses on the loyalties wealth can create and
   gives practical guidance about debt, work, contentment, and generous giving.

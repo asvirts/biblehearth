@@ -100,7 +100,7 @@ related:
 entity:
   name: Healing
   sameAs:
-    - https://www.wikidata.org/wiki/Q177719
+    - https://www.wikidata.org/wiki/Q1581290
     - https://en.wikipedia.org/wiki/Healing
 sources:
   - naves

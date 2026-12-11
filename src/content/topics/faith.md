@@ -102,7 +102,7 @@ faqs:
 related: [trust, hope, prayer]
 entity:
   name: Faith
-  sameAs: [https://www.wikidata.org/wiki/Q5390, https://en.wikipedia.org/wiki/Faith]
+  sameAs: [https://www.wikidata.org/wiki/Q5410500, https://en.wikipedia.org/wiki/Faith]
 sources: [naves, torreys, editorial]
 publishedAt: 2026-08-17
 reviewedAt: 2026-08-21
