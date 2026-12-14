@@ -1,4 +1,5 @@
 import type { ResourceHandler } from '../lib/page/types';
+import { hubPath } from '../lib/i18n/navigation';
 import { usfmFromLocaleBookSlug } from '../lib/bible/books';
 import { chapterInRange, isCanonicalBook } from '../lib/bible/chapters';
 import { hebrewChapter } from '../lib/bible/psalms';
@@ -55,7 +56,7 @@ export const GET: ResourceHandler = ({ url, locals }) => {
 
 	// Version abbreviations are not ASCII-only: Russian's default is `нрп`.
 	if (!isSafeRouteSegment(version)) {
-		return readerRedirect(new URL('/versions', url.origin), 302);
+		return readerRedirect(new URL(hubPath(locale.code, '/versions'), url.origin), 302);
 	}
 
 	if (!bookSlug) {

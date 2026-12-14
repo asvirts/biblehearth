@@ -1,6 +1,10 @@
+import { hubPath } from '../lib/i18n/navigation';
+import { stringsForLang } from '../lib/i18n/strings';
+
 type Props = {
 	title: string;
 	message: string;
+	lang?: string;
 	/**
 	 * Whether this message *is* the page, or sits beside it.
 	 *
@@ -21,7 +25,7 @@ type Props = {
 };
 
 export default function StatusMessage(props: Props) {
-	const { title, message, variant = 'page' } = props;
+	const { title, message, lang = 'en', variant = 'page' } = props;
 	return (
 		<>
 			{variant === 'page' ? (
@@ -29,7 +33,7 @@ export default function StatusMessage(props: Props) {
 					<h1>{title}</h1>
 					<p className="lede">{message}</p>
 					<p>
-						<a href="/">Back to BibleHearth</a>
+						<a href={hubPath(lang)}>{stringsForLang(lang).nav.backHome}</a>
 					</p>
 				</>
 			) : (

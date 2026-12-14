@@ -1,3 +1,4 @@
+import { hasLocalizedHubs, hubPath } from '../../lib/i18n/navigation';
 import type { BibleVersion } from '@youversion/platform-core';
 import { editionForSlug } from '../../lib/bible/editions';
 import { encodedPath, versionPath } from '../../lib/bible/urls';
@@ -72,8 +73,10 @@ export async function loadVersion(context: PageContext) {
 
 	const canonicalPath = versionPath(slug, locale);
 	const breadcrumbs = [
-		{ name: 'BibleHearth', path: '/' },
-		...(!locale.prefix ? [{ name: t.nav.versions, path: '/versions' }] : []),
+		{ name: 'BibleHearth', path: hubPath(locale.code) },
+		...(!locale.prefix || hasLocalizedHubs(locale.code)
+			? [{ name: t.nav.versions, path: hubPath(locale.code, '/versions') }]
+			: []),
 		{
 			name: version ? displayAbbreviation(version) : abbreviation,
 			path: canonicalPath,

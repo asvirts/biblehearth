@@ -5,7 +5,8 @@ import Figure from './Figure';
 import type { ChapterBrief } from '../lib/commentary';
 import { displayChapterNumber } from '../lib/bible/psalms';
 import { formatReference } from '../lib/bible/refs-core';
-import { bookSlugFromUsfm } from '../lib/bible/usfm';
+import { verseHubPath } from '../lib/urls';
+import { questionId } from '../lib/i18n/navigation';
 import { topicPath } from '../lib/topics/paths';
 import type { EditorialFigure } from '../lib/images/types';
 import { DEFAULT_LOCALE, type Locale } from '../lib/i18n/locales';
@@ -21,7 +22,7 @@ type Props = {
 	/** "Genesis 1" — used in headings so each one reads standalone. */
 	reference: string;
 	/** Resolved related topics, already filtered to published ones. */
-	relatedTopics: readonly { slug: string; title: string }[];
+	relatedTopics: readonly { slug: string; title: string; href?: string }[];
 	/** Anchor href for the commentary section, for the outline's jump link. */
 	firstSourceAnchor: string | null;
 	/**
@@ -29,13 +30,9 @@ type Props = {
 	 * the slot renders either way, and an empty one is simply nothing.
 	 */
 	hasFullText?: boolean;
-	/**
-	 * The locale this brief is written in. Drives the section headings only —
-	 * everything else on this component comes from the brief itself, which is
-	 * already in the right language because it is a separate file per locale.
-	 */
 	/** Preformatted localized labels for `keyVerses`, keyed by USFM. */
 	keyVerseLabels?: Readonly<Record<string, string>>;
+	readerVerseLinks?: Readonly<Record<string, string>>;
 	locale?: Locale;
 };
 
@@ -54,10 +51,8 @@ export default function ChapterBriefBody(props: Props) {
 	const t = strings(locale);
 
 	const [bookUsfm, chapterId = '1'] = data.usfm.split('.');
-	// Routes take the URL slug, never the USFM id: `1CO` addresses
-	// /verse/1-corinthians/..., and deriving it from the filename would split
-	// `1-corinthians-13` at the first hyphen and produce `/verse/1/...`.
-	const bookSlug = bookSlugFromUsfm(bookUsfm ?? '');
+	const verseHref = (usfm: string) =>
+		locale.prefix ? props.readerVerseLinks?.[usfm] : verseHubPath(usfm);
 	// The chapter number as this locale writes it, for the outline's own labels.
 	const shownChapter = displayChapterNumber(locale, bookUsfm ?? '', chapterId);
 	return (
@@ -88,18 +83,23 @@ export default function ChapterBriefBody(props: Props) {
 			<section className="chapter-outline" id="outline">
 				<h2>{t.outline(reference)}</h2>
 				<ol className="outline-list">
-					{data.outline.map((entry) => (
-						<li key={entry.verses}>
-							<a
-								className="outline-ref"
-								href={`/verse/${bookSlug}/${chapterId}/${entry.verses.split('-')[0]}`}
-							>
-								{shownChapter}:{entry.verses}
-							</a>
-							<h3>{entry.heading}</h3>
-							<p>{entry.note}</p>
-						</li>
-					))}
+					{data.outline.map((entry) => {
+						const href = verseHref(`${data.usfm}.${entry.verses}`);
+						const label = `${shownChapter}:${entry.verses}`;
+						return (
+							<li key={entry.verses}>
+								{href ? (
+									<a className="outline-ref" href={href}>
+										{label}
+									</a>
+								) : (
+									<span className="outline-ref">{label}</span>
+								)}
+								<h3>{entry.heading}</h3>
+								<p>{entry.note}</p>
+							</li>
+						);
+					})}
 				</ol>
 			</section>
 
@@ -133,12 +133,7 @@ export default function ChapterBriefBody(props: Props) {
 					<h2>{t.keyVerses(reference)}</h2>
 					{data.keyVerses.map((verse) => {
 						const passage = passages.get(verse.usfm);
-						const [book, chapter, versePart] = verse.usfm.split('.');
-						const first = versePart?.split('-')[0];
-						const href =
-							book && chapter && first
-								? `/verse/${bookSlugFromUsfm(book)}/${chapter}/${first}`
-								: null;
+						const href = verseHref(verse.usfm);
 						const label = keyVerseLabels?.[verse.usfm] ?? formatReference(verse.usfm);
 						return (
 							<article className="verse-card" key={verse.usfm}>
@@ -151,7 +146,7 @@ export default function ChapterBriefBody(props: Props) {
 					{!hasFullText &&
 					props.version &&
 					data.keyVerses.some((verse) => passages.get(verse.usfm)) ? (
-						<CopyrightNotice version={props.version} />
+						<CopyrightNotice lang={locale.code} version={props.version} />
 					) : null}
 				</section>
 			) : null}
@@ -176,8 +171,8 @@ export default function ChapterBriefBody(props: Props) {
 				data-va-text={hasFullText ? 'yes' : 'no'}
 			>
 				<h2>{t.faqs(reference)}</h2>
-				{data.faqs.map((faq) => (
-					<div className="faq-item" key={faq.q}>
+				{data.faqs.map((faq, index) => (
+					<div className="faq-item" id={questionId(index)} key={faq.q}>
 						<h3>{faq.q}</h3>
 						<p>{faq.a}</p>
 					</div>
@@ -190,7 +185,9 @@ export default function ChapterBriefBody(props: Props) {
 					<ul className="topic-links">
 						{relatedTopics.map((topic) => (
 							<li key={topic.slug}>
-								<a href={topicPath(topic.slug)}>{t.relatedTopicLink(topic.title)}</a>
+								<a href={topic.href ?? topicPath(topic.slug)}>
+									{topic.href ? topic.title : t.relatedTopicLink(topic.title)}
+								</a>
 							</li>
 						))}
 					</ul>

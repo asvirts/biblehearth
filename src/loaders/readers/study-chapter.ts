@@ -10,11 +10,12 @@ import {
 } from '../../lib/bible/books';
 import { displayChapterNumber, hebrewChapter, psalmNumberNote } from '../../lib/bible/psalms';
 import { localeChapterReference, localeReference } from '../../lib/bible/refs';
-import { strings } from '../../lib/i18n/strings';
+import { hasLocalizedHubs } from '../../lib/i18n/navigation';
+import { studyTopics } from '../../lib/i18n/study-topics';
 import { truncateWords } from '../../lib/bible/text';
 import { loadPassages } from '../../lib/bible/passages';
 import { HUB_TRANSLATION_SLUGS } from '../../lib/bible/translations';
-import { chapterPath, encodedPath } from '../../lib/bible/urls';
+import { chapterPath, encodedPath, versePath } from '../../lib/bible/urls';
 import { isNumericChapter } from '../../lib/bible/usfm';
 import {
 	bookStudyPath,
@@ -27,11 +28,7 @@ import {
 	type ChapterBrief,
 	type ChapterCommentary,
 } from '../../lib/commentary';
-import {
-	DEGRADED_CACHE_CONTROL,
-	READER_CACHE_CONTROL,
-	setCacheControl,
-} from '../../lib/http';
+import { DEGRADED_CACHE_CONTROL, READER_CACHE_CONTROL, setCacheControl } from '../../lib/http';
 import { shareCardFromFigure } from '../../lib/images/og';
 import { listTopics } from '../../lib/topics';
 import {
@@ -58,7 +55,6 @@ type StudyVersion = Pick<
 /** Loads the StudyChapter view once on the server. */
 export async function loadStudyChapter(context: PageContext) {
 	const locale = context.locals.locale;
-	const t = strings(locale);
 
 	const bookSlug = context.params.book;
 	const requestedChapter = context.params.chapter;
@@ -213,6 +209,22 @@ export async function loadStudyChapter(context: PageContext) {
 	for (const verse of brief?.data.keyVerses ?? []) {
 		keyVerseLabels[verse.usfm] = localeReference(locale, verse.usfm);
 	}
+	// The version-neutral verse hubs only exist in English. Keep localized
+	// references in the version shown above the outline, without prefetching it.
+	const readerVerseLinks: Record<string, string> = {};
+	if (locale.prefix && shownSlug && brief) {
+		const refs = [
+			...brief.data.outline.map(({ verses }) => `${usfm}.${verses}`),
+			...Object.keys(keyVerseLabels),
+		];
+		for (const ref of refs) {
+			const [book, chapter, range] = ref.split('.');
+			const first = range?.split('-')[0];
+			if (book && chapter && first) {
+				readerVerseLinks[ref] = versePath(shownSlug, book, chapter, first, locale);
+			}
+		}
+	}
 
 	const degraded = Boolean(brief) && (scriptureFailed || !version);
 	setCacheControl(context.response, degraded ? DEGRADED_CACHE_CONTROL : READER_CACHE_CONTROL);
@@ -223,11 +235,26 @@ export async function loadStudyChapter(context: PageContext) {
 
 	const chapterAnswers = locale.prefix ? [] : (answersByChapter.get(usfm) ?? []);
 	const relatedTopics = locale.prefix
-		? []
+		? studyTopics(locale.code, brief?.data.relatedTopics ?? [])
 		: (brief?.data.relatedTopics ?? [])
 				.map((ref) => allTopics.find((topic) => topic.id === ref.id))
 				.filter((topic): topic is (typeof allTopics)[number] => Boolean(topic))
 				.map((topic) => ({ slug: topic.id, title: topic.data.title }));
+
+	const topics = new Set(brief?.data.relatedTopics.map((topic) => topic.id));
+	const relatedStudies =
+		hasLocalizedHubs(locale.code) && brief
+			? [...briefs.values()]
+					.filter(({ data }) => data.usfm !== usfm)
+					.map(({ data }) => {
+						const [book = '', chapter = ''] = data.usfm.split('.');
+						const shared = data.relatedTopics.filter(({ id }) => topics.has(id)).length;
+						return { label: data.title, href: chapterStudyPath(book, chapter, locale), shared };
+					})
+					.filter(({ shared }) => shared > 0)
+					.sort((a, b) => b.shared - a.shared)
+					.slice(0, 3)
+			: [];
 
 	const externalLinks = locale.prefix ? [] : externalStudyLinks(bookUsfm, Number(chapterId));
 	const firstSourceAnchor = commentaries[0] ? `#notes-${commentaries[0].source.id}` : null;
@@ -264,9 +291,6 @@ export async function loadStudyChapter(context: PageContext) {
 
 	const ogType: 'article' | 'website' = brief ? 'article' : 'website';
 
-	// Keep `t` referenced for future localized title/description extensions.
-	void t;
-
 	return {
 		site: context.site.href,
 		locale,
@@ -290,6 +314,7 @@ export async function loadStudyChapter(context: PageContext) {
 		otherVersions,
 		chapterAnswers,
 		relatedTopics,
+		relatedStudies,
 		externalLinks,
 		firstSourceAnchor,
 		heading,
@@ -302,6 +327,7 @@ export async function loadStudyChapter(context: PageContext) {
 		ogType,
 		bodyHtml,
 		keyVerseLabels,
+		readerVerseLinks,
 		previousStudy,
 		nextStudy,
 	};

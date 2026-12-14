@@ -1,3 +1,4 @@
+import { hubPath } from '../../lib/i18n/navigation';
 import { Fragment } from 'react';
 import { strings } from '../../lib/i18n/strings';
 import PageLayout from '../../components/PageLayout';
@@ -12,7 +13,7 @@ import StatusMessage from '../../components/StatusMessage';
 import { displayAbbreviation } from '../../lib/bible/version-display';
 import { articleShareFields } from '../../lib/images/og';
 import { articleJsonLd, breadcrumbJsonLd, faqJsonLd } from '../../lib/seo';
-import { STUDY_HUB_PATH, topicPath } from '../../lib/paths';
+import { topicPath } from '../../lib/paths';
 import type { loadStudyChapter } from '../../loaders/readers/study-chapter';
 
 type Model = Awaited<ReturnType<typeof loadStudyChapter>>;
@@ -40,6 +41,7 @@ export function renderStudyChapter(model: Model) {
 		otherVersions,
 		chapterAnswers,
 		relatedTopics,
+		relatedStudies,
 		externalLinks,
 		firstSourceAnchor,
 		heading,
@@ -61,8 +63,8 @@ export function renderStudyChapter(model: Model) {
 	const jsonLd = brief
 		? [
 				breadcrumbJsonLd(site, [
-					{ name: 'BibleHearth', path: '/' },
-					{ name: t.studyHub, path: STUDY_HUB_PATH },
+					{ name: 'BibleHearth', path: hubPath(locale.code) },
+					{ name: t.studyHub, path: hubPath(locale.code, '/study') },
 					{ name: bookName, path: bookHref },
 					{ name: reference, path: canonicalPath },
 				]),
@@ -107,8 +109,8 @@ export function renderStudyChapter(model: Model) {
 			<Breadcrumbs
 				label={t.nav.breadcrumb}
 				items={[
-					{ label: t.home, href: '/' },
-					{ label: t.studyHub, href: STUDY_HUB_PATH },
+					{ label: t.home, href: hubPath(locale.code) },
+					{ label: t.studyHub, href: hubPath(locale.code, '/study') },
 					{ label: bookName, href: bookHref },
 					{ label: displayNumber },
 				]}
@@ -153,6 +155,7 @@ export function renderStudyChapter(model: Model) {
 					firstSourceAnchor={firstSourceAnchor}
 					hasFullText={Boolean(chapterText)}
 					keyVerseLabels={keyVerseLabels}
+					readerVerseLinks={model.readerVerseLinks}
 					locale={locale}
 				>
 					{chapterText ? (
@@ -180,7 +183,7 @@ export function renderStudyChapter(model: Model) {
 									))}
 								</p>
 							) : null}
-							{version ? <CopyrightNotice version={version} /> : null}
+							{version ? <CopyrightNotice lang={locale.code} version={version} /> : null}
 						</section>
 					) : null}
 				</ChapterBriefBody>
@@ -243,6 +246,19 @@ export function renderStudyChapter(model: Model) {
 				</section>
 			) : null}
 
+			{relatedStudies.length ? (
+				<section>
+					<h2>{t.nav.continueStudy}</h2>
+					<ul>
+						{relatedStudies.map(({ href, label }) => (
+							<li key={href}>
+								<a href={href}>{label}</a>
+							</li>
+						))}
+					</ul>
+				</section>
+			) : null}
+
 			{previousStudy || nextStudy ? (
 				<nav className="pager" aria-label={t.nav.pager}>
 					{previousStudy ? <a href={previousStudy.href}>{previousStudy.label}</a> : <span />}
@@ -250,7 +266,7 @@ export function renderStudyChapter(model: Model) {
 				</nav>
 			) : null}
 
-			<aside className="topic-provenance" aria-label="Provenance">
+			<aside className="topic-provenance" aria-label={t.nav.aboutStudy}>
 				{reviewed ? (
 					<p className="muted">
 						{locale.code === 'en' ? (

@@ -7,6 +7,11 @@ export type Strings = {
 	ogImageAlt: string;
 	nav: {
 		primary: string;
+		languages: string;
+		backHome: string;
+		chooseVersion: string;
+		continueStudy: string;
+		aboutStudy: string;
 		study: string;
 		topics: string;
 		answers: string;
@@ -25,7 +30,17 @@ export type Strings = {
 		chapter: string;
 		go: string;
 	};
+	errors: {
+		notFound: string;
+		missingReference: string;
+		version: string;
+		book: string;
+		chapter: string;
+		verse: string;
+		retry: string;
+	};
 	reader: {
+		publisherInfo: (title: string) => string;
 		chooseBook: string;
 		selectChapter: string;
 		previousChapter: string;
@@ -89,6 +104,11 @@ const EN: Strings = {
 	ogImageAlt: 'BibleHearth — read the Bible online, free',
 	nav: {
 		primary: 'Primary',
+		languages: 'Languages',
+		backHome: 'Back to BibleHearth',
+		chooseVersion: 'Choose a Bible version',
+		continueStudy: 'Keep studying',
+		aboutStudy: 'About this study',
 		study: 'Study',
 		topics: 'Topics',
 		answers: 'Answers',
@@ -107,7 +127,17 @@ const EN: Strings = {
 		chapter: 'Chapter',
 		go: 'Go',
 	},
+	errors: {
+		notFound: 'Page not found',
+		missingReference: 'This version, book, or chapter is not available. It may be unlicensed for this app, or the reference may be incorrect.',
+		version: 'This version is unavailable',
+		book: 'This book is unavailable',
+		chapter: 'This chapter is unavailable',
+		verse: 'This verse is unavailable',
+		retry: 'We could not load this passage or translation. Please try again in a few minutes.',
+	},
 	reader: {
+		publisherInfo: (title) => `${title} publisher information`,
 		chooseBook: 'Choose a book to start reading.',
 		selectChapter: 'Select a chapter to read.',
 		previousChapter: 'Previous chapter',
@@ -184,6 +214,11 @@ const PT: Strings = {
 	ogImageAlt: 'BibleHearth — leia e entenda a Bíblia online',
 	nav: {
 		primary: 'Navegação principal',
+		languages: 'Idiomas',
+		backHome: 'Voltar ao BibleHearth',
+		chooseVersion: 'Escolher uma versão da Bíblia',
+		continueStudy: 'Continue o estudo',
+		aboutStudy: 'Sobre o estudo',
 		study: 'Estudo',
 		topics: 'Temas',
 		answers: 'Respostas',
@@ -202,7 +237,17 @@ const PT: Strings = {
 		chapter: 'Capítulo',
 		go: 'Ir',
 	},
+	errors: {
+		notFound: 'Página não encontrada',
+		missingReference: 'Esta página não está disponível. Confira a referência ou escolha outro capítulo.',
+		version: 'Versão indisponível',
+		book: 'Livro indisponível',
+		chapter: 'Capítulo indisponível',
+		verse: 'Versículo indisponível',
+		retry: 'Não foi possível carregar o texto. Tente novamente em alguns minutos.',
+	},
 	reader: {
+		publisherInfo: (title) => `Informações da editora de ${title}`,
 		chooseBook: 'Escolha um livro para começar a ler.',
 		selectChapter: 'Escolha um capítulo para ler.',
 		previousChapter: 'Capítulo anterior',
@@ -278,6 +323,11 @@ const ES: Strings = {
 	ogImageAlt: 'BibleHearth — lee y entiende la Biblia en línea',
 	nav: {
 		primary: 'Navegación principal',
+		languages: 'Idiomas',
+		backHome: 'Volver a BibleHearth',
+		chooseVersion: 'Elegir una versión de la Biblia',
+		continueStudy: 'Sigue estudiando',
+		aboutStudy: 'Sobre el estudio',
 		study: 'Estudio',
 		topics: 'Temas',
 		answers: 'Respuestas',
@@ -296,7 +346,17 @@ const ES: Strings = {
 		chapter: 'Capítulo',
 		go: 'Ir',
 	},
+	errors: {
+		notFound: 'Página no encontrada',
+		missingReference: 'Esta página no está disponible. Revisa la referencia o elige otro capítulo.',
+		version: 'Versión no disponible',
+		book: 'Libro no disponible',
+		chapter: 'Capítulo no disponible',
+		verse: 'Versículo no disponible',
+		retry: 'No se pudo cargar el texto. Vuelve a intentarlo en unos minutos.',
+	},
 	reader: {
+		publisherInfo: (title) => `Información de la editorial de ${title}`,
 		chooseBook: 'Elige un libro para empezar a leer.',
 		selectChapter: 'Elige un capítulo para leer.',
 		previousChapter: 'Capítulo anterior',

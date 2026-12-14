@@ -1,10 +1,10 @@
+import { hasLocalizedHubs, hubPath } from '../../lib/i18n/navigation';
 import { strings } from '../../lib/i18n/strings';
 import PageLayout from '../../components/PageLayout';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import StatusMessage from '../../components/StatusMessage';
 import ExternalStudyLinks from '../../components/ExternalStudyLinks';
 import { attributionLine } from '../../lib/commentary/sources';
-import { STUDY_HUB_PATH } from '../../lib/paths';
 import { breadcrumbJsonLd, creativeWorkJsonLd } from '../../lib/seo';
 import type { loadStudyBook } from '../../loaders/readers/study-book';
 
@@ -28,6 +28,7 @@ export function renderStudyBook(model: Model) {
 	} = model;
 	const site = new URL(model.site);
 	const t = strings(locale);
+	const localized = hasLocalizedHubs(locale.code);
 	return (
 		<PageLayout
 			title={title}
@@ -42,8 +43,8 @@ export function renderStudyBook(model: Model) {
 				indexable
 					? [
 							breadcrumbJsonLd(site, [
-								{ name: 'BibleHearth', path: '/' },
-								{ name: t.studyHub, path: STUDY_HUB_PATH },
+								{ name: 'BibleHearth', path: hubPath(locale.code) },
+								{ name: t.studyHub, path: hubPath(locale.code, '/study') },
 								{ name: bookName, path: canonicalPath },
 							]),
 							creativeWorkJsonLd({
@@ -58,8 +59,8 @@ export function renderStudyBook(model: Model) {
 			<Breadcrumbs
 				label={t.nav.breadcrumb}
 				items={[
-					{ label: t.home, href: '/' },
-					{ label: t.studyHub, href: STUDY_HUB_PATH },
+					{ label: t.home, href: hubPath(locale.code) },
+					{ label: t.studyHub, href: hubPath(locale.code, '/study') },
 					{ label: bookName },
 				]}
 			/>
@@ -68,31 +69,33 @@ export function renderStudyBook(model: Model) {
 
 			<p className="lede">{t.book.lede(bookName, total, briefedCount)}</p>
 
-			<section>
-				<h2>{t.book.chaptersIn(bookName)}</h2>
-				<div className="chapter-grid">
-					{chapters.map((chapter) =>
-						locale.prefix && !chapter.brief ? (
-							<span key={chapter.id} className="tile tile-unwritten">
-								{chapter.label}
-							</span>
-						) : (
-							<a
-								key={chapter.id}
-								className={chapter.brief ? 'tile tile-briefed' : 'tile'}
-								href={chapter.href}
-								title={chapter.brief?.data.title}
-								data-va="chapter-tile"
-								data-va-chapter={`${bookSlug}/${chapter.id}`}
-								data-va-briefed={chapter.brief ? 'yes' : 'no'}
-							>
-								{chapter.label}
-							</a>
-						),
-					)}
-				</div>
-				{briefedCount ? <p className="muted">{t.book.writtenNote}</p> : null}
-			</section>
+			{!localized ? (
+				<section>
+					<h2>{t.book.chaptersIn(bookName)}</h2>
+					<div className="chapter-grid">
+						{chapters.map((chapter) =>
+							locale.prefix && !chapter.brief ? (
+								<span key={chapter.id} className="tile tile-unwritten">
+									{chapter.label}
+								</span>
+							) : (
+								<a
+									key={chapter.id}
+									className={chapter.brief ? 'tile tile-briefed' : 'tile'}
+									href={chapter.href}
+									title={chapter.brief?.data.title}
+									data-va="chapter-tile"
+									data-va-chapter={`${bookSlug}/${chapter.id}`}
+									data-va-briefed={chapter.brief ? 'yes' : 'no'}
+								>
+									{chapter.label}
+								</a>
+							),
+						)}
+					</div>
+					{briefedCount ? <p className="muted">{t.book.writtenNote}</p> : null}
+				</section>
+			) : null}
 
 			{briefedCount ? (
 				<section>
@@ -102,11 +105,24 @@ export function renderStudyBook(model: Model) {
 							.filter((chapter) => chapter.brief)
 							.map((chapter) => (
 								<li key={chapter.id}>
-									<a href={chapter.href}>{chapter.brief?.data.title}</a>
+									<a
+										href={chapter.href}
+										data-va={localized ? 'chapter-tile' : undefined}
+										data-va-chapter={localized ? `${bookSlug}/${chapter.id}` : undefined}
+										data-va-briefed={localized ? 'yes' : undefined}
+									>
+										{chapter.brief?.data.title}
+									</a>
 								</li>
 							))}
 					</ul>
 				</section>
+			) : null}
+
+			{localized ? (
+				<p>
+					<a href={hubPath(locale.code, '/versions')}>{t.nav.chooseVersion}</a>
+				</p>
 			) : null}
 
 			{overviews.length ? (

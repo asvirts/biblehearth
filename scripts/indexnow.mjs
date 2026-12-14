@@ -125,7 +125,12 @@ const AUTHORED = [
 				bookUsfm === 'PSA' && SEPTUAGINT_LOCALES.has(locale)
 					? septuagintPsalm(Number(chapterStr))
 					: Number(chapterStr);
-			return [`/${locale}/${slug}/${chapterNum}`, `/${locale}/${slug}`];
+			// These directories are derived from the studies in their own language.
+			// The versions catalog is independent of authored content.
+			const hubs = locale === 'pt' || locale === 'es'
+				? ['', '/study', '/topics', '/answers'].map((suffix) => `/${locale}${suffix}`)
+				: [];
+			return [`/${locale}/${slug}/${chapterNum}`, `/${locale}/${slug}`, ...hubs];
 		},
 	},
 	{ dir: 'src/content/topics', recursive: false, urls: async (id) => [`/topics/${id}`, '/topics'] },

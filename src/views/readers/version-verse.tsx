@@ -1,3 +1,4 @@
+import { hubPath } from '../../lib/i18n/navigation';
 import PageLayout from '../../components/PageLayout';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import CopyrightNotice from '../../components/CopyrightNotice';
@@ -32,24 +33,21 @@ export function renderVersionVerse(model: Model) {
 
 	return (
 		<PageLayout
-			title={title}
-			description={description}
+			title={ok ? title : t.errors.verse}
+			description={ok ? description : t.errors.retry}
 			lang={locale.htmlLang}
 			dir={locale.dir}
 			canonicalPath={ok ? canonicalPath : undefined}
 			noindex
 		>
 			{!ok || !version || !book || !passage ? (
-				<StatusMessage
-					title="This verse is unavailable"
-					message="The requested verse could not be loaded for this Bible version."
-				/>
+				<StatusMessage lang={locale.code} title={t.errors.verse} message={t.errors.retry} />
 			) : (
 				<>
 					<Breadcrumbs
 						label={t.nav.breadcrumb}
 						items={[
-							{ label: t.home, href: '/' },
+							{ label: t.home, href: hubPath(locale.code) },
 							{ label: displayAbbreviation(version), href: versionHref },
 							{ label: book.title, href: bookHref },
 							{ label: requestedChapter, href: chapterHref },
@@ -67,7 +65,7 @@ export function renderVersionVerse(model: Model) {
 						) : null}
 					</p>
 					<Passage html={passage.content} />
-					<CopyrightNotice version={version} />
+					<CopyrightNotice lang={locale.code} version={version} />
 				</>
 			)}
 		</PageLayout>

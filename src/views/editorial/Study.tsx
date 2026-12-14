@@ -18,7 +18,7 @@ export function Study(data: Awaited<ReturnType<typeof loadStudy>>): ReactElement
 	const {
 		site,
 		briefs,
-		multilingualBriefs,
+		translations,
 		verseExplanations,
 		title,
 		description,
@@ -115,18 +115,27 @@ export function Study(data: Awaited<ReturnType<typeof loadStudy>>): ReactElement
 				</section>
 			) : null}
 
-			{multilingualBriefs.length ? (
+			{translations.length ? (
 				<section>
-					<h2>Chapter studies in Spanish and Portuguese</h2>
-					<ul className="topic-links">
-						{multilingualBriefs.map((item) => (
-							<li key={item.href}>
-								<a href={item.href} hrefLang={item.lang}>
-									{item.title} ({item.endonym})
+					<h2>Chapter studies in other languages</h2>
+					{translations.map(({ lang, name, path, items }) => (
+						<div key={lang} lang={lang}>
+							<h3>
+								<a href={path} hrefLang={lang}>
+									{name}
 								</a>
-							</li>
-						))}
-					</ul>
+							</h3>
+							<ul className="topic-links">
+								{items.map(({ href, label }) => (
+									<li key={href}>
+										<a href={href} hrefLang={lang}>
+											{label}
+										</a>
+									</li>
+								))}
+							</ul>
+						</div>
+					))}
 				</section>
 			) : null}
 

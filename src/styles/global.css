@@ -155,6 +155,26 @@ img {
 	}
 }
 
+.language-links {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	align-items: center;
+	gap: 0 1rem;
+	font-size: 0.9rem;
+	color: var(--muted);
+}
+
+.language-links a {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--tap);
+}
+
+.language-links + .page {
+	padding-top: 0.5rem;
+}
+
 .page {
 	padding: clamp(1.25rem, 4vw, 2rem) 0 clamp(2rem, 7vw, 3rem);
 }

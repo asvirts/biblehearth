@@ -1,4 +1,5 @@
 import { localeForPrefix, splitLocalePath } from '../i18n/locales';
+import { hasLocalizedHubs, hubPath, isHubPath } from '../i18n/navigation';
 import { usfmFromLocaleBookSlug } from '../bible/books';
 import { chapterInRange, isCanonicalBook } from '../bible/chapters';
 import { hebrewChapter } from '../bible/psalms';
@@ -9,6 +10,7 @@ import { RouteControl } from './navigation';
 
 export const PAGE_KINDS = [
 	'Home',
+	'LocalizedHub',
 	'Study',
 	'TopicsIndex',
 	'TopicDetail',
@@ -60,7 +62,7 @@ export function matchPage(pathname: string): PageMatch {
 		const old = rest.slice('/commentary'.length);
 		const segs = old.split('/').filter(Boolean);
 		if (segs.length === 0) {
-			throw new RouteControl(301, '/study');
+			throw new RouteControl(301, hubPath(locale.code, '/study'));
 		}
 		if (segs.length <= 2) {
 			try {
@@ -86,7 +88,10 @@ export function matchPage(pathname: string): PageMatch {
 	}
 
 	// English-only hubs must not serve HTTP 200 duplicates under localized prefixes.
-	if (hubs[rest]) {
+	if (hasLocalizedHubs(locale.code) && isHubPath(rest)) {
+		return { kind: rest === '/versions' ? 'Versions' : 'LocalizedHub', params: {} };
+	}
+	if (Object.hasOwn(hubs, rest)) {
 		return locale.prefix ? { kind: 'NotFound', params: {} } : { kind: hubs[rest], params: {} };
 	}
 

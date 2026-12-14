@@ -1,3 +1,4 @@
+import { hasLocalizedHubs } from '../../lib/i18n/navigation';
 import { chapterCount, isCanonicalBook } from '../../lib/bible/chapters';
 import {
 	bookName as localeBookName,
@@ -8,6 +9,7 @@ import {
 import { displayChapterNumber } from '../../lib/bible/psalms';
 import { encodedPath } from '../../lib/bible/urls';
 import {
+	bookBriefLocales,
 	bookStudyPath,
 	chapterBriefIndex,
 	chapterStudyPath,
@@ -16,7 +18,6 @@ import {
 	type BookOverview,
 } from '../../lib/commentary';
 import { READER_CACHE_CONTROL, setCacheControl } from '../../lib/http';
-import { LOCALES } from '../../lib/i18n/locales';
 import { strings } from '../../lib/i18n/strings';
 import type { PageContext } from '../../lib/page/types';
 
@@ -84,34 +85,24 @@ export async function loadStudyBook(context: PageContext) {
 	const indexable = briefedCount > 0;
 
 	// Reciprocal hreflang alternates across locales where this book is also indexable.
-	let alternates: { hreflang: string; href: string }[] = [];
-	if (indexable) {
-		const localeMatches = await Promise.all(
-			LOCALES.map(async (candidate) => {
-				if (!hasBook(candidate, bookUsfm)) return null;
-				const candidateBriefs = await chapterBriefIndex(candidate);
-				const hasBriefInBook = [...candidateBriefs.keys()].some((key) =>
-					key.startsWith(`${bookUsfm}.`),
-				);
-				return hasBriefInBook
-					? { hreflang: candidate.htmlLang, href: bookStudyPath(bookUsfm, candidate) }
-					: null;
-			}),
-		);
-		const valid = localeMatches.filter(
-			(entry): entry is { hreflang: string; href: string } => entry !== null,
-		);
-		if (valid.length > 1) {
-			alternates = valid;
-		}
-	}
+	const translatedInto = indexable
+		? (await bookBriefLocales(bookUsfm)).filter((candidate) => hasBook(candidate, bookUsfm))
+		: [];
+	const alternates =
+		translatedInto.length > 1
+			? translatedInto.map((candidate) => ({
+					hreflang: candidate.htmlLang,
+					href: bookStudyPath(bookUsfm, candidate),
+				}))
+			: [];
 
 	const externalLinks = locale.prefix ? [] : externalStudyLinks(bookUsfm, 1);
 
 	const title = t.book.title(bookName);
-	const description = indexable
-		? t.book.description(bookName, total)
-		: `${bookName} chapter guide and commentary index (${total} chapters) on BibleHearth.`;
+	const description =
+		indexable || hasLocalizedHubs(locale.code)
+			? t.book.description(bookName, total)
+			: `${bookName} chapter guide and commentary index (${total} chapters) on BibleHearth.`;
 
 	return {
 		locale,
@@ -121,12 +112,14 @@ export async function loadStudyBook(context: PageContext) {
 		total,
 		canonicalPath,
 		overviews,
-		chapters: chapters.map(({ id, label, brief }) => ({
-			id,
-			label,
-			href: chapterStudyPath(bookUsfm, id, locale),
-			brief: brief ? { data: { title: brief.data.title } } : undefined,
-		})),
+		chapters: chapters
+			.filter(({ brief }) => !hasLocalizedHubs(locale.code) || brief)
+			.map(({ id, label, brief }) => ({
+				id,
+				label,
+				href: chapterStudyPath(bookUsfm, id, locale),
+				brief: brief ? { data: { title: brief.data.title } } : undefined,
+			})),
 		briefedCount,
 		indexable,
 		alternates,

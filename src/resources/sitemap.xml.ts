@@ -16,10 +16,9 @@ async function sitemapInventory(): Promise<{
 	lastmods: Record<string, Date | undefined>;
 	briefedLocales: Locale[];
 }> {
-	const [topics, answers, englishBriefs, briefsPerLocale, verses] = await Promise.all([
+	const [topics, answers, briefsPerLocale, verses] = await Promise.all([
 		listTopics(),
 		listAnswers(),
-		briefedChapters(DEFAULT_LOCALE),
 		Promise.all(LOCALES.map(async (locale) => ({ locale, briefs: await briefedChapters(locale) }))),
 		listVerseBriefs(),
 	]);
@@ -34,10 +33,7 @@ async function sitemapInventory(): Promise<{
 			.filter(({ briefs: list }) => list.length > 0)
 			.map(({ locale }) => locale),
 		lastmods: {
-			'/sitemap-pages.xml': latestDate([
-				...englishBriefs.map((chapter) => chapter.reviewedAt),
-				...verseDates,
-			]),
+			'/sitemap-pages.xml': latestDate([briefs, ...verseDates]),
 			'/sitemap-topics.xml': latestDate(topics.map((topic) => topic.data.reviewedAt)),
 			'/sitemap-answers.xml': latestDate(answers.map((answer) => answer.data.reviewedAt)),
 			'/sitemap-commentary.xml': briefs,

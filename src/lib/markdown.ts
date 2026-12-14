@@ -7,6 +7,7 @@ import { chapterStudyPath, listChapterBriefs, STUDY_HUB_PATH, type ChapterBrief 
 import { figureMarkdownCredit } from './images/types';
 import { DEFAULT_LOCALE, TRANSLATED_LOCALES, type Locale } from './i18n/locales';
 import { strings } from './i18n/strings';
+import { studyTopics } from './i18n/study-topics';
 import { MARKDOWN_CACHE_CONTROL, NOTFOUND_CACHE_CONTROL } from './http';
 import { ABOUT_PATH, CONTACT_PATH, EDITORIAL_EMAIL, PRIVACY_PATH, SITE_NAME } from './site';
 import { etagMatches, weakEtag } from './sitemap';
@@ -99,7 +100,11 @@ export async function chapterBriefMarkdown(
 	const reference = localeChapterReference(locale, bookUsfm, chapterId);
 	const canonical = absoluteUrl(site, chapterStudyPath(bookUsfm, chapterId, locale));
 	const t = strings(locale);
-	const topics = await relatedTopicLinks(data.relatedTopics, site, t.relatedTopicLink);
+	const topics = locale.prefix
+		? studyTopics(locale.code, data.relatedTopics).map((topic) =>
+				link(topic.title, new URL(topic.href, canonical).href),
+			)
+		: await relatedTopicLinks(data.relatedTopics, site, t.relatedTopicLink);
 	const prose = body(brief);
 
 	return document([

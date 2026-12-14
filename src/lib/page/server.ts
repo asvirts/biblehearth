@@ -24,6 +24,7 @@ import {
 	verseBriefMarkdown,
 } from '../markdown';
 import { listVerseBriefs } from '../verse-briefs';
+import { hasLocalizedHubs } from '../i18n/navigation';
 import { matchPage, type PageMatch } from './routes';
 import { loaders } from './loaders';
 import { buildPageContext } from './context';
@@ -200,7 +201,9 @@ export async function getPageProps(
 		// independently. Keep date metadata in the HTML, but let Next compare the
 		// rendered response body against its ETag for conditional requests.
 		context.response.headers.delete('Last-Modified');
-		const [topics, answers] = await Promise.all([listTopics(), listAnswers()]);
+		const [topics, answers] = hasLocalizedHubs(context.locals.locale.code)
+			? [[], []]
+			: await Promise.all([listTopics(), listAnswers()]);
 		ctx.res.statusCode = context.response.status;
 		context.response.headers.forEach((value, name) => ctx.res.setHeader(name, value));
 		const localized = (model as { locale?: { htmlLang: string; dir: 'ltr' | 'rtl' } })?.locale;

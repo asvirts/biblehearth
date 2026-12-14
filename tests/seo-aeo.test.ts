@@ -36,16 +36,16 @@ function pageContext(path: string, params: Record<string, string> = {}, locale: 
 	};
 }
 
-test('English-only routes and resources reject non-English locale prefixes with 404', async () => {
+test('Hubs, articles and resources reject unsupported locale prefixes with 404', async () => {
 	for (const path of [
-		'/es',
-		'/pt/study',
-		'/es/topics',
+		'/fr',
+		'/fr/study',
+		'/es-es/topics',
 		'/es/topics/anxiety',
-		'/pt/answers',
+		'/pt-pt/answers',
 		'/es/answers/nephilim-in-the-bible',
 		'/pt/verse/john/3/16',
-		'/es/versions',
+		'/fr/versions',
 		'/es/about',
 		'/es/privacy',
 	]) {

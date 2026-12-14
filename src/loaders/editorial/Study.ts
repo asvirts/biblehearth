@@ -1,13 +1,11 @@
 import type { PageContext } from '../../lib/page/types';
-import {
-	NEW_TESTAMENT_BOOKS,
-	OLD_TESTAMENT_BOOKS,
-	TOTAL_CHAPTERS,
-} from '../../lib/bible/chapters';
+import { NEW_TESTAMENT_BOOKS, OLD_TESTAMENT_BOOKS, TOTAL_CHAPTERS } from '../../lib/bible/chapters';
 import { truncateWords } from '../../lib/bible/text';
 import { chapterStudyPath, listChapterBriefs } from '../../lib/commentary';
 import { READER_CACHE_CONTROL, setCacheControl } from '../../lib/http';
-import { TRANSLATED_LOCALES } from '../../lib/i18n/locales';
+import { localeForCode } from '../../lib/i18n/locales';
+import { hubPath, LANGUAGE_NAMES, LOCALIZED_STUDY_LANGUAGES } from '../../lib/i18n/navigation';
+import { localeReference } from '../../lib/bible/refs';
 import { hubFigures } from '../../lib/images/hubs';
 import { shareCardFromFigure } from '../../lib/images/og';
 import { listVerseBriefs } from '../../lib/verse-briefs';
@@ -16,32 +14,32 @@ import { verseHubPath } from '../../lib/bible/urls';
 export async function loadStudy(context: PageContext) {
 	setCacheControl(context.response, READER_CACHE_CONTROL);
 
-	const [briefs, verseBriefs, translated] = await Promise.all([
+	const [briefs, verseBriefs, translations] = await Promise.all([
 		listChapterBriefs(),
 		listVerseBriefs(),
 		Promise.all(
-			TRANSLATED_LOCALES.map(async (locale) => ({
-				locale,
-				items: await listChapterBriefs(locale),
-			})),
+			LOCALIZED_STUDY_LANGUAGES.map(async (lang) => {
+				const locale = localeForCode(lang)!;
+				const entries = await listChapterBriefs(locale);
+				return {
+					lang,
+					name: LANGUAGE_NAMES[lang],
+					path: hubPath(lang, '/study'),
+					items: entries.map(({ data }) => {
+						const [book = '', chapter = '1'] = data.usfm.split('.');
+						return {
+							href: chapterStudyPath(book, chapter, locale),
+							label: localeReference(locale, data.usfm),
+						};
+					}),
+				};
+			}),
 		),
 	]);
 	const verseExplanations = verseBriefs.flatMap(({ data }) => {
 		const href = verseHubPath(data.usfm);
 		return href ? [{ href, title: data.title, summary: data.summary }] : [];
 	});
-	const multilingualBriefs = translated.flatMap(({ locale, items }) =>
-		items.map((brief) => {
-			const [book = '', chapter = '1'] = brief.data.usfm.split('.');
-			return {
-				href: chapterStudyPath(book, chapter, locale),
-				title: brief.data.title,
-				lang: locale.htmlLang,
-				endonym: locale.endonym,
-			};
-		}),
-	);
-
 	const written = briefs.length;
 	const allChapters = TOTAL_CHAPTERS.toLocaleString('en-US');
 	const title = 'Bible Commentary and Chapter Studies | BibleHearth';
@@ -71,7 +69,7 @@ export async function loadStudy(context: PageContext) {
 			title: brief.data.title,
 			usfm: brief.data.usfm,
 		})),
-		multilingualBriefs,
+		translations: translations.filter(({ items }) => items.length),
 		verseExplanations,
 		title,
 		description,

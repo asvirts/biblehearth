@@ -181,6 +181,7 @@ faqs:
       David, en parte por la mención de una plaga y la epidemia ocurrida durante su
       reinado. Ninguna atribución puede demostrarse a partir del salmo. Su mensaje no
       depende de resolver la autoría.
+relatedTopics: [trust, protection, fear, prayer]
 entity:
   name: Salmo 91
   sameAs:
