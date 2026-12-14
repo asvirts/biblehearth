@@ -9,6 +9,9 @@ import type { PageKind } from './routes';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const views: Record<PageKind, ComponentType<any>> = {
 	Home: dynamic(() => import('../../views/editorial/Home').then((m) => m.Home)),
+	LocalizedHub: dynamic(() =>
+		import('../../views/editorial/LocalizedHub').then((m) => m.LocalizedHub),
+	),
 	Study: dynamic(() => import('../../views/editorial/Study').then((m) => m.Study)),
 	TopicsIndex: dynamic(() =>
 		import('../../views/editorial/TopicsIndex').then((m) => m.TopicsIndex),

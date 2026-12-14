@@ -121,10 +121,19 @@ export async function briefedChapters(
  * emits no alternates at all rather than a cluster of one.
  */
 export async function briefLocales(usfm: string): Promise<Locale[]> {
+	return localesWithBrief((chapter) => chapter === usfm);
+}
+
+/** Book switches use the same publication rule as chapter switches. */
+export async function bookBriefLocales(book: string): Promise<Locale[]> {
+	return localesWithBrief((chapter) => chapter.startsWith(`${book}.`));
+}
+
+async function localesWithBrief(matches: (usfm: string) => boolean): Promise<Locale[]> {
 	const briefs = await getCollection('chapters', ({ data }) => !data.draft);
 	const seen = new Map<string, Locale>();
 	for (const brief of briefs) {
-		if (brief.data.usfm !== usfm) {
+		if (!matches(brief.data.usfm)) {
 			continue;
 		}
 		const locale = briefLocale(brief);

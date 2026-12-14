@@ -1,3 +1,4 @@
+import { hasLocalizedHubs, hubPath } from '../../lib/i18n/navigation';
 import PageLayout from '../../components/PageLayout';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import ChapterGrid from '../../components/ChapterGrid';
@@ -28,11 +29,13 @@ export function renderVersionBook(model: Model) {
 
 	return (
 		<PageLayout
-			title={ok ? `${bookTitle} (${versionLabel}) · BibleHearth` : 'Book unavailable · BibleHearth'}
+			title={ok ? `${bookTitle} (${versionLabel}) · BibleHearth` : `${t.errors.book} · BibleHearth`}
 			description={
 				ok
-					? `Read ${bookTitle} in the ${version?.localized_title || version?.title} by chapter.`
-					: 'This Bible book could not be loaded.'
+					? hasLocalizedHubs(locale.code)
+						? `${bookTitle} (${versionLabel}). ${t.reader.selectChapter}`
+						: `Read ${bookTitle} in the ${version?.localized_title || version?.title} by chapter.`
+					: t.errors.retry
 			}
 			lang={locale.htmlLang}
 			dir={locale.dir}
@@ -40,7 +43,7 @@ export function renderVersionBook(model: Model) {
 			jsonLd={
 				ok && version && book
 					? breadcrumbJsonLd(site, [
-							{ name: 'BibleHearth', path: '/' },
+							{ name: 'BibleHearth', path: hubPath(locale.code) },
 							{ name: displayAbbreviation(version), path: versionHref },
 							{ name: book.title, path: canonicalPath },
 						])
@@ -48,16 +51,13 @@ export function renderVersionBook(model: Model) {
 			}
 		>
 			{!ok || !version || !book ? (
-				<StatusMessage
-					title="This book is unavailable"
-					message="The requested book could not be loaded for this Bible version."
-				/>
+				<StatusMessage lang={locale.code} title={t.errors.book} message={t.errors.retry} />
 			) : (
 				<>
 					<Breadcrumbs
 						label={t.nav.breadcrumb}
 						items={[
-							{ label: t.home, href: '/' },
+							{ label: t.home, href: hubPath(locale.code) },
 							{ label: displayAbbreviation(version), href: versionHref },
 							{ label: book.title },
 						]}
@@ -68,7 +68,7 @@ export function renderVersionBook(model: Model) {
 					</h1>
 					<p className="lede">{t.reader.selectChapter}</p>
 					<ChapterGrid versionSlug={slug} book={book} locale={locale} />
-					<CopyrightNotice version={version} />
+					<CopyrightNotice lang={locale.code} version={version} />
 				</>
 			)}
 		</PageLayout>

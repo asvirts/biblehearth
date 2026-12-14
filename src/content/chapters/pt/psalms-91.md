@@ -180,6 +180,7 @@ faqs:
       causa da peste citada no versículo 6 e da epidemia ocorrida durante seu reinado.
       Nenhuma dessas atribuições pode ser comprovada a partir do texto. A mensagem do
       salmo não depende de resolver sua autoria.
+relatedTopics: [trust, protection, fear, prayer]
 entity:
   name: Salmo 91
   sameAs:

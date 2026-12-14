@@ -163,7 +163,10 @@ export function bookName(locale: Locale, usfm: string): string {
 	if (!index) {
 		return englishBookName(usfm);
 	}
-	return index.byUsfm.get(usfm.toUpperCase())?.name ?? englishBookName(usfm);
+	const name = index.byUsfm.get(usfm.toUpperCase())?.name ?? englishBookName(usfm);
+	// The Portuguese catalog joins the number to the title ("1Coríntios").
+	// Use a space in a written reference while preserving the publisher's slug.
+	return locale.code === 'pt' ? name.replace(/^(\d)(?=\p{L})/u, '$1 ') : name;
 }
 
 /**

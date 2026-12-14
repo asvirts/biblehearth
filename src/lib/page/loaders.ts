@@ -1,6 +1,7 @@
 import type { PageContext } from './types';
 import type { PageKind } from './routes';
 import { loadHome } from '../../loaders/editorial/Home';
+import { loadLocalizedHub } from '../../loaders/editorial/LocalizedHub';
 import { loadStudy } from '../../loaders/editorial/Study';
 import { loadTopicsIndex } from '../../loaders/editorial/TopicsIndex';
 import { loadTopicDetail } from '../../loaders/editorial/TopicDetail';
@@ -22,6 +23,7 @@ import { loadVersions } from '../../loaders/readers/versions';
 import { loadNotFound } from '../../loaders/readers/not-found';
 export const loaders: Record<PageKind, (context: PageContext) => Promise<unknown>> = {
 	Home: loadHome,
+	LocalizedHub: loadLocalizedHub,
 	Study: loadStudy,
 	TopicsIndex: loadTopicsIndex,
 	TopicDetail: loadTopicDetail,

@@ -1,3 +1,4 @@
+import { hubPath } from '../../lib/i18n/navigation';
 import PageLayout from '../../components/PageLayout';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import CopyrightNotice from '../../components/CopyrightNotice';
@@ -41,12 +42,13 @@ export function renderVersionChapter(model: Model) {
 	} = model;
 	const site = new URL(model.site);
 	const t = strings(locale);
-	const ok = status === 200 && Boolean(version) && Boolean(book) && Boolean(index) && Boolean(passage);
+	const ok =
+		status === 200 && Boolean(version) && Boolean(book) && Boolean(index) && Boolean(passage);
 
 	return (
 		<PageLayout
-			title={title}
-			description={description}
+			title={ok ? title : t.errors.chapter}
+			description={ok ? description : t.errors.retry}
 			lang={locale.htmlLang}
 			dir={locale.dir}
 			canonicalPath={ok ? canonicalPath : undefined}
@@ -56,7 +58,7 @@ export function renderVersionChapter(model: Model) {
 				ok && version && book
 					? [
 							breadcrumbJsonLd(site, [
-								{ name: 'BibleHearth', path: '/' },
+								{ name: 'BibleHearth', path: hubPath(locale.code) },
 								{ name: displayAbbreviation(version), path: versionHref },
 								{ name: book.title, path: bookHref },
 								{ name: `${t.toolbar.chapter} ${displayNumber}`, path: canonicalPath },
@@ -72,16 +74,13 @@ export function renderVersionChapter(model: Model) {
 			}
 		>
 			{!ok || !version || !book || !index || !passage ? (
-				<StatusMessage
-					title="This chapter is unavailable"
-					message="The requested chapter could not be loaded for this Bible version."
-				/>
+				<StatusMessage lang={locale.code} title={t.errors.chapter} message={t.errors.retry} />
 			) : (
 				<>
 					<Breadcrumbs
 						label={t.nav.breadcrumb}
 						items={[
-							{ label: t.home, href: '/' },
+							{ label: t.home, href: hubPath(locale.code) },
 							{ label: displayAbbreviation(version), href: versionHref },
 							{ label: book.title, href: bookHref },
 							{ label: displayNumber },
@@ -109,7 +108,7 @@ export function renderVersionChapter(model: Model) {
 							<h2>{t.reader.understand(reference)}</h2>
 							<p>
 								{chapterBrief
-									? `${chapterBrief.data.title}. ${
+									? `${chapterBrief.data.title.replace(/([^?!.])$/, '$1.')} ${
 											locale.prefix
 												? t.reader.studyBlurbBriefOnly
 												: t.reader.studyBlurbWithCommentary
@@ -138,7 +137,7 @@ export function renderVersionChapter(model: Model) {
 							</ul>
 						</section>
 					) : null}
-					<CopyrightNotice version={version} />
+					<CopyrightNotice lang={locale.code} version={version} />
 				</>
 			)}
 		</PageLayout>

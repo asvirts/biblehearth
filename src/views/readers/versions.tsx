@@ -2,15 +2,85 @@ import PageLayout from '../../components/PageLayout';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import StatusMessage from '../../components/StatusMessage';
 import { absoluteUrl } from '../../lib/urls';
+import { hasLocalizedHubs, hubPath } from '../../lib/i18n/navigation';
+import { strings } from '../../lib/i18n/strings';
 import { breadcrumbJsonLd, collectionPageJsonLd, itemListJsonLd } from '../../lib/seo';
 import type { loadVersions } from '../../loaders/readers/versions';
 
 type Model = Awaited<ReturnType<typeof loadVersions>>;
 
 export function renderVersions(model: Model) {
-	const { status, errorTitle, errorMessage, listed } = model;
+	const { status, locale, listed } = model;
 	const site = new URL(model.site);
 	const ok = status === 200;
+	if (hasLocalizedHubs(locale.code)) {
+		const t = strings(locale);
+		const home = hubPath(locale.code);
+		const path = hubPath(locale.code, '/versions');
+		const portuguese = locale.code === 'pt';
+		const title = portuguese
+			? 'Versões da Bíblia em português'
+			: 'Versiones de la Biblia en español';
+		const description = portuguese
+			? 'Escolha uma versão da Bíblia em português. Depois, selecione o livro e o capítulo que deseja ler.'
+			: 'Elige una versión de la Biblia en español. Después, selecciona el libro y el capítulo que quieras leer.';
+		return (
+			<PageLayout
+				title={`${title} | BibleHearth`}
+				description={description}
+				canonicalPath={ok ? path : undefined}
+				lang={locale.htmlLang}
+				dir={locale.dir}
+				activeNav="versions"
+				jsonLd={
+					ok
+						? [
+								breadcrumbJsonLd(site, [
+									{ name: 'BibleHearth', path: home },
+									{ name: t.nav.versions, path },
+								]),
+								collectionPageJsonLd({
+									site,
+									path,
+									name: title,
+									description,
+									inLanguage: locale.htmlLang,
+								}),
+							]
+						: undefined
+				}
+			>
+				<Breadcrumbs
+					label={t.nav.breadcrumb}
+					items={[{ label: t.home, href: home }, { label: t.nav.versions }]}
+				/>
+				{ok ? (
+					<>
+						<h1>{title}</h1>
+						<p className="lede">{description}</p>
+						<div className="version-grid">
+							{listed.map((item) => (
+								<a key={item.slug} className="tile" href={item.path}>
+									<span className="tile-kicker">{item.abbr}</span>
+									{item.name}
+								</a>
+							))}
+						</div>
+					</>
+				) : (
+					<StatusMessage
+						lang={locale.code}
+						title={title}
+						message={
+							portuguese
+								? 'Não foi possível carregar as versões. Tente novamente em alguns minutos.'
+								: 'No se pudieron cargar las versiones. Vuelve a intentarlo en unos minutos.'
+						}
+					/>
+				)}
+			</PageLayout>
+		);
+	}
 	const description =
 		'Every English Bible translation on BibleHearth, compared: how literal each one is, how easy it is to read, and which to choose when you are starting out.';
 	const compared = listed.filter((item) => item.style || item.grade || item.bestFor);
@@ -50,7 +120,10 @@ export function renderVersions(model: Model) {
 			}
 		>
 			{!ok ? (
-				<StatusMessage title={errorTitle} message={errorMessage} />
+				<StatusMessage
+					title="Versions are unavailable"
+					message="The Bible catalog could not be loaded right now."
+				/>
 			) : (
 				<div className="stack">
 					<section>

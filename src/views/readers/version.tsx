@@ -1,3 +1,4 @@
+import { hasLocalizedHubs, hubPath } from '../../lib/i18n/navigation';
 import PageLayout from '../../components/PageLayout';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import BookList from '../../components/BookList';
@@ -30,19 +31,21 @@ export function renderVersion(model: Model) {
 	const t = strings(locale);
 	const ok = status === 200 && Boolean(version) && Boolean(index);
 	const description = !ok
-		? 'This Bible version could not be loaded.'
+		? t.errors.retry
 		: edition
 			? truncateWords(edition.summary, 155)
-			: `Read the ${title} by book and chapter, with publisher copyright displayed on every page.`;
+			: hasLocalizedHubs(locale.code)
+				? `${title}. ${t.reader.chooseBook}`
+				: `Read the ${title} by book and chapter, with publisher copyright displayed on every page.`;
 
 	return (
 		<PageLayout
-			title={ok ? pageTitle : 'Bible version unavailable · BibleHearth'}
+			title={ok ? pageTitle : `${t.errors.version} · BibleHearth`}
 			description={description}
 			lang={locale.htmlLang}
 			dir={locale.dir}
 			canonicalPath={ok ? canonicalPath : undefined}
-			activeNav={!locale.prefix ? 'versions' : undefined}
+			activeNav={!locale.prefix || hasLocalizedHubs(locale.code) ? 'versions' : undefined}
 			jsonLd={
 				ok && version
 					? [
@@ -63,17 +66,16 @@ export function renderVersion(model: Model) {
 			}
 		>
 			{!ok || !version || !index ? (
-				<StatusMessage
-					title="This version is unavailable"
-					message="The Bible catalog or this translation could not be loaded right now."
-				/>
+				<StatusMessage lang={locale.code} title={t.errors.version} message={t.errors.retry} />
 			) : (
 				<>
 					<Breadcrumbs
 						label={t.nav.breadcrumb}
 						items={[
-							{ label: t.home, href: '/' },
-							...(!locale.prefix ? [{ label: t.nav.versions, href: '/versions' }] : []),
+							{ label: t.home, href: hubPath(locale.code) },
+							...(!locale.prefix || hasLocalizedHubs(locale.code)
+								? [{ label: t.nav.versions, href: hubPath(locale.code, '/versions') }]
+								: []),
 							{ label: displayAbbreviation(version) },
 						]}
 					/>
@@ -137,7 +139,7 @@ export function renderVersion(model: Model) {
 						locale={locale}
 						headingLevel={edition ? 3 : 2}
 					/>
-					<CopyrightNotice version={version} />
+					<CopyrightNotice lang={locale.code} version={version} />
 				</>
 			)}
 		</PageLayout>

@@ -2,38 +2,30 @@ import type { BibleVersion } from '@youversion/platform-core';
 import { editionForSlug, editionStyle } from '../../lib/bible/editions';
 import { versionPath } from '../../lib/urls';
 import { READER_CACHE_CONTROL, setPageHeaders } from '../../lib/http';
-import {
-	displayAbbreviation,
-	errorStatus,
-	listVersions,
-	versionSlug,
-} from '../../lib/youversion/api';
+import { displayAbbreviation, listVersions, versionSlug } from '../../lib/youversion/api';
 import type { PageContext } from '../../lib/page/types';
 
 /** Loads the Versions view once on the server. */
 export async function loadVersions(context: PageContext) {
+	const { locale } = context.locals;
 	let versions: BibleVersion[] = [];
-	let status = 200;
-	let errorTitle = '';
-	let errorMessage = '';
 
 	try {
-		versions = await listVersions();
-	} catch (error) {
-		status = errorStatus(error);
-		errorTitle = 'Versions are unavailable';
-		errorMessage = 'The Bible catalog could not be loaded right now.';
+		versions = await listVersions(locale);
+	} catch {
+		// A missing catalog is temporary, even if the upstream returned a 404.
 	}
 
+	const status = versions.length ? 200 : 503;
 	context.response.status = status;
 	setPageHeaders(context.response, status, READER_CACHE_CONTROL);
 
 	const listed = versions.map((version) => {
 		const slug = versionSlug(version, versions);
-		const edition = editionForSlug(slug);
+		const edition = locale.prefix ? null : editionForSlug(slug);
 		return {
 			slug,
-			path: versionPath(slug),
+			path: versionPath(slug, locale),
 			abbr: displayAbbreviation(version),
 			name: edition?.name ?? version.localized_title ?? version.title,
 			style: edition ? editionStyle(edition) : null,
@@ -44,8 +36,7 @@ export async function loadVersions(context: PageContext) {
 
 	return {
 		status,
-		errorTitle,
-		errorMessage,
+		locale,
 		listed,
 		site: context.site.href,
 	};

@@ -3,6 +3,7 @@ import { SITE_ORIGIN } from '../../site.config.mjs';
 import type { PageProps } from '../lib/page/types';
 import { absoluteMediaUrl, absoluteUrl } from '../lib/urls';
 import { stringsForLang } from '../lib/i18n/strings';
+import { hubAlternates, LANGUAGE_NAMES, STUDY_LANGUAGES } from '../lib/i18n/navigation';
 import {
 	DEFAULT_OG_IMAGE,
 	OG_IMAGE_HEIGHT,
@@ -28,7 +29,7 @@ export function pageMetadataElements(
 		noindex,
 		markdown,
 		lang = 'en',
-		alternates = [],
+		alternates = hubAlternates(canonicalPath),
 		image = DEFAULT_OG_IMAGE,
 		imageWidth,
 		imageHeight,
@@ -54,9 +55,7 @@ export function pageMetadataElements(
 	const ogLocale = ogLocaleFor(lang);
 	const ogLocaleAlternates = [
 		...new Set(
-			alternates
-				.map((entry) => ogLocaleFor(entry.hreflang))
-				.filter((code) => code !== ogLocale),
+			alternates.map((entry) => ogLocaleFor(entry.hreflang)).filter((code) => code !== ogLocale),
 		),
 	];
 	return (
@@ -130,16 +129,42 @@ export function pageMetadataElements(
 	);
 }
 
+export function LanguageLinks({
+	lang = 'en',
+	alternates = [],
+}: Pick<PageProps, 'lang' | 'alternates'>) {
+	const paths = new Map(alternates.map(({ hreflang, href }) => [hreflang, href]));
+	const languages = STUDY_LANGUAGES.filter((code) => paths.has(code));
+	if (!paths.has(lang) || languages.length < 2) return null;
+	return (
+		<nav className="wrap language-links" aria-label={stringsForLang(lang).nav.languages}>
+			{languages.map((code) =>
+				code === lang ? (
+					<span key={code} aria-current="page">
+						{LANGUAGE_NAMES[code]}
+					</span>
+				) : (
+					<a key={code} lang={code} hrefLang={code} href={paths.get(code)}>
+						{LANGUAGE_NAMES[code]}
+					</a>
+				),
+			)}
+		</nav>
+	);
+}
+
 export default function PageLayout(props: PageProps) {
 	const { verification } = useFooterData();
 	const t = stringsForLang(props.lang);
+	const alternates = props.alternates ?? hubAlternates(props.canonicalPath);
 	return (
 		<>
-			<Head>{pageMetadataElements(props, verification)}</Head>
+			<Head>{pageMetadataElements({ ...props, alternates }, verification)}</Head>
 			<a className="skip-link" href="#content">
 				{t.skipToContent}
 			</a>
 			<Header path={props.canonicalPath} activeNav={props.activeNav} lang={props.lang} />
+			<LanguageLinks lang={props.lang} alternates={alternates} />
 			<main id="content" className="wrap page">
 				{props.children}
 			</main>

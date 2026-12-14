@@ -35,6 +35,14 @@ Then read `docs/editorial-voice.md`, `src/content/chapters/psalms-23.md` as the
 worked example, and the schema comments in `src/content.config.ts`. Together
 they define the voice, the expected fields, and the validation contract.
 
+For a Portuguese or Spanish study, the dossier's output path points to the
+English file. Keep its filename and USFM, and write under
+`src/content/chapters/pt/` or `src/content/chapters/es/`. Use local reference
+names in the prose. Resolve links with `chapterStudyPath` for that locale and
+check that each destination has a published brief. Both languages use
+`/salmo/23` after the locale prefix. Keep the original topic IDs in
+`relatedTopics` so the translated topic index can group the study.
+
 ## Step 2 — Find the thing that makes this chapter itself
 
 Before filling in fields, answer one question: **what happens in this chapter
@@ -149,6 +157,10 @@ Check by eye: the `<h1>` reads as a claim, every heading uses the reference the
 way a person writes it (`Psalm 28`, never `Psalms 28`), the chapter text renders
 above the outline, and the page is **not** `noindex`.
 
+For localized studies also check the language links, the chapter's entry in
+`/{locale}/study`, topic sections, and the links from `/{locale}/answers` to
+the right FAQ. Check the Markdown twin for localized prose and citation links.
+
 ## Step 5 — Ship
 
 The sitemap, the `/study` hub, the book page, the reader-page CTA and the
@@ -156,8 +168,9 @@ The sitemap, the `/study` hub, the book page, the reader-page CTA and the
 to register.
 
 After a separately authorized production deployment, check the build's IndexNow
-receipt. The `postbuild` changed-content workflow submits changed chapter URLs
-and their book hubs automatically. A confirmed automatic submission completes
+receipt. The `postbuild` changed-content workflow includes changed chapter URLs,
+their book hubs and the Portuguese or Spanish directories those studies supply.
+A confirmed automatic submission completes
 this step. If the build reports a missing baseline or a submission failure,
 report that outcome and follow the project's manual-submission instructions
 only within the user's authorized scope.

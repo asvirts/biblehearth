@@ -1,10 +1,13 @@
 import type { BibleVersion } from '@youversion/platform-core';
+import { stringsForLang } from '../lib/i18n/strings';
+
 type Props = {
+	lang?: string;
 	version: Pick<BibleVersion, 'copyright' | 'info' | 'publisher_url' | 'title'>;
 };
 
 export default function CopyrightNotice(props: Props) {
-	const { version } = props;
+	const { version, lang } = props;
 	const notice =
 		version.copyright ||
 		version.info ||
@@ -16,7 +19,7 @@ export default function CopyrightNotice(props: Props) {
 				{version.publisher_url ? (
 					<p>
 						<a href={version.publisher_url} rel="noopener noreferrer">
-							{version.title} publisher information
+							{stringsForLang(lang).reader.publisherInfo(version.title)}
 						</a>
 					</p>
 				) : null}

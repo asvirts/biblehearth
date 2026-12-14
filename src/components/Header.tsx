@@ -1,4 +1,5 @@
 import { stringsForLang } from '../lib/i18n/strings';
+import { hubPath } from '../lib/i18n/navigation';
 
 type Props = {
 	path?: string;
@@ -8,15 +9,12 @@ type Props = {
 
 export default function Header({ path = '/', activeNav, lang = 'en' }: Props) {
 	const t = stringsForLang(lang);
-	const isStudy = activeNav === 'study' || path === '/study';
-	const isTopics = activeNav === 'topics' || path.startsWith('/topics');
-	const isAnswers = activeNav === 'answers' || path.startsWith('/answers');
-	const isVersions = activeNav === 'versions' || path.startsWith('/versions');
+	const sections = ['study', 'topics', 'answers', 'versions'] as const;
 	return (
 		<>
 			<header className="site-header">
 				<div className="wrap header-inner">
-					<a className="wordmark" href="/">
+					<a className="wordmark" href={hubPath(lang)}>
 						<svg
 							className="wordmark-mark"
 							xmlns="http://www.w3.org/2000/svg"
@@ -44,18 +42,15 @@ export default function Header({ path = '/', activeNav, lang = 'en' }: Props) {
 						BibleHearth
 					</a>
 					<nav className="nav" aria-label={t.nav.primary}>
-						<a href="/study" aria-current={isStudy ? 'page' : undefined}>
-							{t.nav.study}
-						</a>
-						<a href="/topics" aria-current={isTopics ? 'page' : undefined}>
-							{t.nav.topics}
-						</a>
-						<a href="/answers" aria-current={isAnswers ? 'page' : undefined}>
-							{t.nav.answers}
-						</a>
-						<a href="/versions" aria-current={isVersions ? 'page' : undefined}>
-							{t.nav.versions}
-						</a>
+						{sections.map((section) => {
+							const href = hubPath(lang, `/${section}`);
+							const current = activeNav === section || path === href || path.startsWith(`${href}/`);
+							return (
+								<a key={section} href={href} aria-current={current ? 'page' : undefined}>
+									{t.nav[section]}
+								</a>
+							);
+						})}
 					</nav>
 				</div>
 			</header>

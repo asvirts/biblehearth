@@ -27,7 +27,7 @@ npm run build
 npm run start
 ```
 
-The build first validates the 69 authored Markdown entries, their schema and
+The build first validates the authored Markdown entries, their schema and
 related references. It also copies any credited editorial image assets into
 `public/editorial/`. No Scripture is fetched during the build.
 
@@ -60,6 +60,9 @@ Listing and toolbar models include only the fields their UI uses.
 
 - Studies live at `/{book}/{chapter}`; book hubs at `/{book}`; the hub at `/study`.
 - Topics and answers retain `/topics/{slug}` and `/answers/{slug}`.
+- Portuguese and Spanish start at `/pt` and `/es`. Under each prefix, `/study`
+  lists published studies, `/topics` groups them by subject, `/answers` links to
+  their individual questions, and `/versions` lists the available translations.
 - Bible readers retain `/bible/{version}/{book}/{chapter}` and verse URLs.
 - Localized book names, locale prefixes, Psalm numbering, and RTL direction
   remain driven by the existing generated registry.

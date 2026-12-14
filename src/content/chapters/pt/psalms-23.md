@@ -156,6 +156,7 @@ faqs:
       diminuir a dor. Já o versículo 6 termina com a esperança de permanecer na casa do
       Senhor. Essa combinação de luto reconhecido, companhia no vale e esperança de um
       lar torna o salmo especialmente significativo em funerais.
+relatedTopics: [trust, peace, protection, grief]
 entity:
   name: Salmo 23
   sameAs:

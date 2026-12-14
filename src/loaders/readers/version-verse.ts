@@ -6,6 +6,8 @@ import { scriptureToPlainText, truncateWords } from '../../lib/bible/text';
 import { bookPath, chapterPath, encodedPath, versePath, versionPath } from '../../lib/bible/urls';
 import { READER_CACHE_CONTROL, setPageHeaders } from '../../lib/http';
 import { titleWithClause } from '../../lib/seo';
+import { hasLocalizedHubs } from '../../lib/i18n/navigation';
+import { strings } from '../../lib/i18n/strings';
 import {
 	displayAbbreviation,
 	errorStatus,
@@ -104,9 +106,12 @@ export async function loadVersionVerse(context: PageContext) {
 		: abbreviation
 			? `${heading} (${abbreviation}) · BibleHearth`
 			: `${heading} · BibleHearth`;
+	const readNext = hasLocalizedHubs(locale.code)
+		? strings(locale).reader.readFullChapter
+		: 'Read the full chapter and compare translations';
 	const description = verseText
 		? truncateWords(
-				`${verseText} — ${heading}, ${abbreviation}. Read the full chapter and compare translations.`,
+				`${verseText} — ${heading}, ${abbreviation}. ${readNext}.`,
 				155,
 			)
 		: `Read ${heading} on BibleHearth.`;
