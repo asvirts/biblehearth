@@ -1,6 +1,7 @@
 ---
 usfm: JHN.15
 title: "John 15: The Vine, the Branches, and a Life of Love"
+seoTitle: "John 15 Explained: The Vine and the Branches"
 shortAnswer: >-
   In John 15, Jesus compares himself to a vine and his disciples to branches that
   bear fruit by remaining in him. He calls them to remain in his love and love one

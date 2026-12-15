@@ -9,6 +9,7 @@ import { sanitizePassageHtml } from '../src/lib/bible/sanitize';
 import { articleJsonLd, graphJsonLd, sitePageJsonLd } from '../src/lib/seo';
 import { answerFaqHeading } from '../src/lib/paths';
 import { listAnswers } from '../src/lib/answers';
+import { listVerseBriefs } from '../src/lib/verse-briefs';
 import { DEFAULT_LOCALE, localeForCode, type Locale } from '../src/lib/i18n/locales';
 import { RouteControl } from '../src/lib/page/navigation';
 import type { PageContext } from '../src/lib/page/types';
@@ -179,9 +180,13 @@ test('sitemaps omit zero-brief books and unbriefed verse hubs, and include recip
 
 	const versesXml = await (await getResource('/sitemap-verses.xml')).text();
 	const verseCount = (versesXml.match(/<url>/g) ?? []).length;
-	assert.equal(verseCount, 5);
+	const expectedVerseCount = (await listVerseBriefs()).length;
+	assert.equal(verseCount, expectedVerseCount);
+	assert.ok(verseCount >= 21);
 	assert.ok(versesXml.includes(`<loc>${origin}/verse/isaiah/41/10</loc>`));
-	assert.ok(!versesXml.includes(`<loc>${origin}/verse/john/3/16</loc>`));
+	assert.ok(versesXml.includes(`<loc>${origin}/verse/jeremiah/29/11</loc>`));
+	assert.ok(versesXml.includes(`<loc>${origin}/verse/john/3/16</loc>`));
+	assert.ok(!versesXml.includes(`<loc>${origin}/verse/psalms/28/1</loc>`));
 });
 
 test('zero-brief English book pages are noindex while briefed books are indexable with alternates', async () => {

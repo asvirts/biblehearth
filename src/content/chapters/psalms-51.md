@@ -1,6 +1,7 @@
 ---
 usfm: PSA.51
 title: "Psalm 51: A Prayer for Mercy and a Clean Heart"
+seoTitle: "Psalm 51 Explained: Mercy and a Clean Heart"
 shortAnswer: >-
   Psalm 51 is David's prayer of confession after his sin involving Bathsheba and the
   death of her husband, Uriah. David asks for mercy, cleansing, a renewed spirit, and

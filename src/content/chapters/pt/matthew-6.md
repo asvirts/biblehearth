@@ -1,6 +1,7 @@
 ---
 usfm: MAT.6
 title: "Mateus 6 e a oração do Pai Nosso em dias de preocupação"
+seoTitle: "Mateus 6 explicado: o Pai Nosso e a preocupação"
 shortAnswer: >-
   Em Mateus 6, Jesus ensina os discípulos a pedir o pão de hoje ao Pai que
   já sabe do que precisam. No Sermão do Monte, ele fala de ajudar em segredo,

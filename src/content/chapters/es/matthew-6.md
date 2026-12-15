@@ -1,6 +1,7 @@
 ---
 usfm: MAT.6
 title: "Mateo 6 y el Padre nuestro ante la angustia por el mañana"
+seoTitle: "Mateo 6 explicado: el Padre nuestro y la angustia"
 shortAnswer: >-
   En Mateo 6, Jesús enseña a pedir el pan de hoy al Padre que ya conoce
   nuestras necesidades. Primero habla de lo que hacemos cuando nadie nos ve,

@@ -1,7 +1,7 @@
 ---
 usfm: 1CO.13
 title: "1 Coríntios 13 e o amor que faz falta numa igreja dividida"
-seoTitle: "1 Coríntios 13 e o amor que permanece quando os dons passam"
+seoTitle: "1 Coríntios 13 explicado: o amor que permanece"
 shortAnswer: >-
   Em 1 Coríntios 13, Paulo pede a uma igreja dividida que examine como seus
   membros tratam uns aos outros. Ele se inclui no exemplo. Mesmo que falasse

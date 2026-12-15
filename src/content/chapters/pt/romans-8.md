@@ -1,6 +1,7 @@
 ---
 usfm: ROM.8
 title: "Romanos 8 e o amor de Deus que nem a morte pode romper"
+seoTitle: "Romanos 8 explicado: o amor de Deus no sofrimento"
 shortAnswer: >-
   Em Romanos 8, Paulo explica como alguém pode ter certeza do amor de Deus
   mesmo quando sofre a ponto de ficar sem palavras para orar. Deus enviou

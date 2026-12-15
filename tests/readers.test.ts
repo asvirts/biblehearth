@@ -126,7 +126,7 @@ test('all reader loaders produce serializable models and synchronous views witho
 			},
 			{
 				label: 'verse hub',
-				run: run(vh.loadVerseHub, context({ book: 'john', chapter: '1', verse: '1' })),
+				run: run(vh.loadVerseHub, context({ book: 'psalms', chapter: '28', verse: '1' })),
 				render: vhv.renderVerseHub,
 				status: 503,
 			},

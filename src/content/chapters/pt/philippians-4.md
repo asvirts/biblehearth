@@ -1,7 +1,7 @@
 ---
 usfm: PHP.4
 title: "Filipenses 4 e a força que Paulo encontrou até na fome"
-seoTitle: "Filipenses 4 e o sentido de “tudo posso”"
+seoTitle: "Filipenses 4 explicado: o sentido de “tudo posso”"
 shortAnswer: >-
   Em Filipenses 4, Paulo conta como Cristo lhe deu forças tanto para passar fome
   quanto para viver com fartura. Ele escreve da prisão para agradecer a ajuda

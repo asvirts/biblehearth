@@ -1,6 +1,7 @@
 ---
 usfm: PSA.23
 title: "Salmo 23: O cuidado de Deus como pastor e anfitrião"
+seoTitle: "Salmo 23: explicação do pastor e do anfitrião"
 shortAnswer: >-
   O Salmo 23 descreve o cuidado de Deus por meio de duas imagens. Primeiro, ele é o
   pastor que alimenta, conduz, restaura e acompanha Davi no vale escuro. Depois, é o
