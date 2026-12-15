@@ -1,7 +1,7 @@
 ---
 usfm: GAL.5
 title: "Galatians 5 Explained: Freedom and the Fruit of the Spirit"
-seoTitle: "Galatians 5: Freedom and the Fruit of the Spirit"
+seoTitle: "Galatians 5 Explained: Freedom and Fruit of the Spirit"
 shortAnswer: >-
   Galatians 5 places the fruit of the Spirit inside Paul's urgent defense of
   Christian freedom. He opposes both rule-keeping used to earn acceptance and

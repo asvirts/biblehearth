@@ -1,7 +1,7 @@
 ---
 usfm: 1CO.13
 title: "1 Corinthians 13 Explained: Love in a Divided Church"
-seoTitle: "1 Corinthians 13: Love in a Divided Church"
+seoTitle: "1 Corinthians 13 Explained: Love in a Divided Church"
 shortAnswer: >-
   First Corinthians 13 is often read at weddings, but Paul wrote it for a church
   divided over spiritual gifts and status. Chapters 12 and 14 discuss tongues,

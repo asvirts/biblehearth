@@ -1,7 +1,7 @@
 ---
 usfm: PHP.4
 title: "Filipenses 4 y la fuerza de Cristo cuando hay hambre o abundancia"
-seoTitle: "Filipenses 4 y el sentido de «todo lo puedo»"
+seoTitle: "Filipenses 4 explicado: el sentido de todo lo puedo"
 shortAnswer: >-
   En Filipenses 4, Pablo explica cómo aprendió a vivir con mucho y con poco
   gracias a la fuerza que Cristo le da. Escribe desde la cárcel para agradecer

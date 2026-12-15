@@ -1,6 +1,7 @@
 ---
 usfm: ROM.8
 title: "Romanos 8 y el amor de Dios en medio del sufrimiento"
+seoTitle: "Romanos 8 explicado: el amor de Dios en el dolor"
 shortAnswer: >-
   En Romanos 8, Pablo les asegura a quienes están unidos a Cristo que Dios
   los ha recibido como hijos y que ni siquiera la muerte puede separarlos

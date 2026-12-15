@@ -1,6 +1,7 @@
 ---
 usfm: PSA.46
 title: "Psalm 46: God Is Our Refuge in a Shaken World"
+seoTitle: "Psalm 46 Explained: God Is Our Refuge in Crisis"
 shortAnswer: >-
   Psalm 46 imagines a world in upheaval: mountains fall, nations rage, and God ends
   wars by breaking weapons. Between those scenes, a river sustains the city of God,
