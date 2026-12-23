@@ -18,7 +18,7 @@ import {
 	displayAbbreviation,
 	errorStatus,
 	getDefaultVersion,
-	getPassageHtml,
+	getExcerptHtml,
 	getVerseOfTheDay,
 	listVersions,
 	versionSlug,
@@ -58,10 +58,7 @@ export async function loadVerseOfTheDay(context: PageContext) {
 			slug = versionSlug(version, catalog.length ? catalog : [version]);
 			votd = await getVerseOfTheDay();
 			if (votd) {
-				passage = await getPassageHtml(version.id, votd.passage_id, {
-					headings: false,
-					notes: false,
-				});
+				passage = await getExcerptHtml(version.id, votd.passage_id);
 			}
 		}
 	} catch (error) {

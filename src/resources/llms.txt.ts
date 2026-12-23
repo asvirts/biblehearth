@@ -1,13 +1,15 @@
 import type { ResourceHandler } from '../lib/page/types';
 import { answerPath, listAnswers } from '../lib/answers';
 import { truncateWords } from '../lib/bible/text';
-import { absoluteUrl, verseHubPath } from '../lib/bible/urls';
+import { absoluteUrl, localeVerseHubPath, verseHubPath } from '../lib/bible/urls';
 import { STUDY_HUB_PATH, chapterStudyPath, listChapterBriefs } from '../lib/commentary';
 import { MARKDOWN_CACHE_CONTROL } from '../lib/http';
+import { ARTICLE_LOCALES } from '../lib/i18n/article-locales';
 import { TRANSLATED_LOCALES } from '../lib/i18n/locales';
 import { ABOUT_PATH, CONTACT_PATH, PRIVACY_PATH } from '../lib/site';
 import { etagMatches, weakEtag } from '../lib/sitemap';
-import { listTopics, topicPath } from '../lib/topics';
+import { articleCopy } from '../lib/i18n/copy/articles';
+import { listTopics, topicPath, topicSubject } from '../lib/topics';
 import { listVerseBriefs } from '../lib/verse-briefs';
 
 export const GET: ResourceHandler = async ({ request, site }) => {
@@ -39,10 +41,39 @@ export const GET: ResourceHandler = async ({ request, site }) => {
 		}),
 	);
 
+	const multilingualArticles = (
+		await Promise.all(
+			ARTICLE_LOCALES.filter((locale) => locale.prefix).map(async (locale) => {
+				const [topics, answers, verses] = await Promise.all([
+					listTopics(locale),
+					listAnswers(locale),
+					listVerseBriefs(locale),
+				]);
+				const { versesAbout } = articleCopy(locale.code);
+				const name = (title: string) => `${title} (${locale.endonym})`;
+				return [
+					...verses.map(({ data }) =>
+						entry(name(data.title), md(localeVerseHubPath(data.usfm, locale)!), data.summary),
+					),
+					...topics.map(({ id, data }) =>
+						entry(
+							name(versesAbout(topicSubject(data, locale))),
+							md(topicPath(id, locale)),
+							data.shortAnswer,
+						),
+					),
+					...answers.map(({ id, data }) =>
+						entry(name(data.question), md(answerPath(id, locale)), data.shortAnswer),
+					),
+				];
+			}),
+		)
+	).flat();
+
 	const body = [
 		'# BibleHearth',
 		'',
-		'> Free Bible reading and clear study material for people getting oriented to Scripture, including original writing on chapters, verses, topics, and common questions in English, Spanish, and Portuguese.',
+		'> Free Bible reading and clear study material for people getting oriented to Scripture, including original writing on chapters, verses, topics, and common questions in English, Spanish, and Portuguese, and chapter studies in French, Russian, Romanian, Indonesian, Italian, German, and Polish.',
 		'',
 		'The reader under /bible/ serves Scripture licensed from its publishers. That',
 		'text is not reproduced as markdown anywhere on this site, and each translation',
@@ -93,6 +124,9 @@ export const GET: ResourceHandler = async ({ request, site }) => {
 			entry(answer.data.question, md(answerPath(answer.id)), answer.data.shortAnswer),
 		),
 		'',
+		...(multilingualArticles.length
+			? ['## Multilingual verses, topics and questions', '', ...multilingualArticles, '']
+			: []),
 		'## Optional',
 		'',
 		entry(

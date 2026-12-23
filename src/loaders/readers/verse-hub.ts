@@ -1,17 +1,24 @@
 import { verseAnswerIndex } from '../../lib/answers';
-import { chapterBriefIndex } from '../../lib/commentary';
+import { bookStudyPath, chapterBriefIndex, chapterStudyPath } from '../../lib/commentary';
 import {
-	bookNameForChapter,
-	isCanonicalBookSlug,
-	isNumericChapter,
-	isNumericVerse,
-	usfmFromBookSlug,
-	verseUsfm,
-} from '../../lib/bible/usfm';
+	bookName as localeBookName,
+	isCanonicalLocaleBookSlug,
+	usfmFromLocaleBookSlug,
+} from '../../lib/bible/books';
+import { hebrewChapter } from '../../lib/bible/psalms';
+import { localeChapterReference, localeReference } from '../../lib/bible/refs';
+import {
+	chapterPath,
+	encodedPath,
+	localeVerseHubPath,
+	versePath,
+	versionPath,
+} from '../../lib/bible/urls';
+import { entryAlternates } from '../../lib/content/locales';
+import { isNumericChapter, isNumericVerse, verseUsfm } from '../../lib/bible/usfm';
 import { scriptureToPlainText, truncateWords } from '../../lib/bible/text';
 import { adjacentVerse } from '../../lib/bible/verse-navigation';
 import { chapterInRange, isCanonicalBook } from '../../lib/bible/chapters';
-import { verseHubPath } from '../../lib/urls';
 import { descriptionWithClause, titleWithClause } from '../../lib/seo';
 import { verseTopicIndex } from '../../lib/topics';
 import { displayAbbreviation, getBibleIndex } from '../../lib/youversion/api';
@@ -22,23 +29,27 @@ import { DEGRADED_CACHE_CONTROL, setCacheControl } from '../../lib/http';
 
 /** Loads the VerseHub view once on the server. */
 export async function loadVerseHub(context: PageContext, loadVerse = loadVerseHubData) {
+	const { locale } = context.locals;
 	const bookSlug = context.params.book;
-	const chapterId = context.params.chapter;
+	const requestedChapter = context.params.chapter;
 	const verseId = context.params.verse;
 
 	if (
 		!bookSlug ||
-		!chapterId ||
+		!requestedChapter ||
 		!verseId ||
-		!isNumericChapter(chapterId) ||
+		!isNumericChapter(requestedChapter) ||
 		!isNumericVerse(verseId)
 	) {
 		return context.notFound();
 	}
 
-	const bookUsfm = usfmFromBookSlug(bookSlug);
+	const bookUsfm = usfmFromLocaleBookSlug(locale, bookSlug);
+	const hebrew = bookUsfm ? hebrewChapter(locale, bookUsfm, requestedChapter) : null;
+	const chapterId = String(hebrew ?? requestedChapter);
 	if (
 		!bookUsfm ||
+		hebrew === null ||
 		!Number.isSafeInteger(Number(chapterId)) ||
 		!Number.isSafeInteger(Number(verseId)) ||
 		Number(chapterId) < 1 ||
@@ -47,26 +58,34 @@ export async function loadVerseHub(context: PageContext, loadVerse = loadVerseHu
 	) {
 		return context.notFound();
 	}
-	if (String(Number(chapterId)) !== chapterId || String(Number(verseId)) !== verseId) {
+	if (String(Number(requestedChapter)) !== requestedChapter || String(Number(verseId)) !== verseId) {
 		return context.notFound();
 	}
 
 	const usfm = verseUsfm(bookUsfm, chapterId, verseId);
 
-	if (!isCanonicalBookSlug(bookSlug, bookUsfm)) {
-		const canonical = verseHubPath(usfm);
-		if (canonical) {
-			return context.redirect(canonical, 301);
-		}
+	const brief = await verseBriefFor(usfm, locale);
+	// Every English verse has a comparison page. The other languages have only the
+	// pages somebody wrote, and send every other verse to the reader instead.
+	if (locale.prefix && !brief) {
+		return context.notFound();
 	}
 
-	const reference = `${bookNameForChapter(bookUsfm)} ${chapterId}:${verseId}`;
+	const canonicalPath = localeVerseHubPath(usfm, locale)!;
+	if (!isCanonicalLocaleBookSlug(locale, bookSlug, bookUsfm)) {
+		return context.redirect(encodedPath(canonicalPath), 301);
+	}
 
-	const [brief, { renderings: rawRenderings, status, headers }, chapterBriefs] = await Promise.all([
-		verseBriefFor(usfm),
-		loadVerse(bookUsfm, chapterId, verseId),
-		chapterBriefIndex(),
-	]);
+	const reference = localeReference(locale, usfm);
+
+	const [{ renderings: rawRenderings, status, headers }, chapterBriefs, alternates] =
+		await Promise.all([
+			loadVerse(bookUsfm, chapterId, verseId, locale),
+			chapterBriefIndex(locale),
+			brief
+				? entryAlternates('verses', brief.slug, (other) => localeVerseHubPath(usfm, other)!)
+				: [],
+		]);
 	if (status === 404) {
 		return context.notFound();
 	}
@@ -95,12 +114,14 @@ export async function loadVerseHub(context: PageContext, loadVerse = loadVerseHu
 			publisher_url: version.publisher_url,
 		},
 		passage,
+		href: versePath(slug, bookUsfm, chapterId, verseId, locale),
+		chapterHref: chapterPath(slug, bookUsfm, chapterId, locale),
+		aboutHref: versionPath(slug, locale),
 	}));
 
 	const primary = renderings[0];
 	const verseText = primary ? scriptureToPlainText(primary.passage.content) : '';
 
-	const canonicalPath = `/verse/${bookSlug}/${chapterId}/${verseId}`;
 	const translations = renderings.map((item) => displayAbbreviation(item.version));
 
 	const title = brief
@@ -120,15 +141,15 @@ export async function loadVerseHub(context: PageContext, loadVerse = loadVerseHu
 			);
 
 	const [{ byVerse: topicsByVerse }, { byVerse: answersByVerse }] = await Promise.all([
-		verseTopicIndex(),
-		verseAnswerIndex(),
+		verseTopicIndex(locale),
+		verseAnswerIndex(locale),
 	]);
 	const relatedTopics = topicsByVerse.get(usfm) ?? [];
 	const relatedAnswers = answersByVerse.get(usfm) ?? [];
 
 	let previousLink: { href: string; label: string } | null = null;
 	let nextLink: { href: string; label: string } | null = null;
-	if (primary) {
+	if (primary && !locale.prefix) {
 		try {
 			const index = await getBibleIndex(primary.version.id);
 			const linkFor = (direction: 'next' | 'previous') => {
@@ -138,13 +159,9 @@ export async function loadVerseHub(context: PageContext, loadVerse = loadVerseHu
 					direction,
 				);
 				if (!neighbor) return null;
-				const path = verseHubPath(verseUsfm(neighbor.bookId, neighbor.chapterId, neighbor.verseId));
-				return path
-					? {
-							href: path,
-							label: `${bookNameForChapter(neighbor.bookId)} ${neighbor.chapterId}:${neighbor.verseId}`,
-						}
-					: null;
+				const next = verseUsfm(neighbor.bookId, neighbor.chapterId, neighbor.verseId);
+				const path = localeVerseHubPath(next, locale);
+				return path ? { href: path, label: localeReference(locale, next) } : null;
 			};
 			previousLink = linkFor('previous');
 			nextLink = linkFor('next');
@@ -153,13 +170,34 @@ export async function loadVerseHub(context: PageContext, loadVerse = loadVerseHu
 		}
 	}
 
+	const hasChapterBrief = chapterBriefs.has(`${bookUsfm}.${chapterId}`);
+	// Outside English a book page exists only where one of its chapters is written.
+	const hasBookPage =
+		!locale.prefix || [...chapterBriefs.keys()].some((key) => key.startsWith(`${bookUsfm}.`));
 	return {
+		locale,
+		alternates,
 		brief,
-		hasChapterBrief: chapterBriefs.has(`${bookUsfm}.${chapterId}`),
-		bookSlug,
-		chapterId,
-		verseId,
-		bookUsfm,
+		hasChapterBrief,
+		book: {
+			label: localeBookName(locale, bookUsfm),
+			href: hasBookPage ? bookStudyPath(bookUsfm, locale) : undefined,
+		},
+		chapter: {
+			label: localeChapterReference(locale, bookUsfm, chapterId),
+			href:
+				!locale.prefix || hasChapterBrief
+					? chapterStudyPath(bookUsfm, chapterId, locale)
+					: undefined,
+		},
+		reviewed: brief
+			? brief.reviewedAt.toLocaleDateString(locale.prefix ? locale.htmlLang : 'en-US', {
+					timeZone: 'UTC',
+					year: 'numeric',
+					month: 'long',
+					day: 'numeric',
+				})
+			: '',
 		reference,
 		renderings,
 		status,

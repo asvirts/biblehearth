@@ -4,8 +4,9 @@
  * English keeps its own table in lib/bible/usfm.ts — 103 books including the
  * deuterocanon, hand-kept, and the one every existing URL on the site was built
  * from. Everything here is generated from publisher titles (see
- * scripts/generate-book-slugs.mjs) and covers only the books its version
- * carries, which for Indonesian is the New Testament and nothing else.
+ * scripts/generate-book-slugs.mjs, with corrections in scripts/data/book-names.json)
+ * and covers only the books its version carries, which for Croatian is the New
+ * Testament and nothing else.
  *
  * Callers pass a locale and never branch on which one it is. English resolving
  * through its own table is an implementation detail of this module, not a
@@ -111,7 +112,7 @@ export function localizedBooks(locale: Locale): readonly LocalizedBook[] {
  * Where the publisher's title is not the word people search.
  *
  * The generated slug comes from the publisher's book title, which is right for
- * almost every book in almost every language and wrong for the Psalms in three
+ * almost every book in almost every language and wrong for the Psalms in four
  * of them — because a book title and a chapter reference are different phrases,
  * and only the Psalms are routinely cited one chapter at a time:
  *
@@ -120,6 +121,7 @@ export function localizedBooks(locale: Locale): readonly LocalizedBook[] {
  * - Russian titles it «Псалтирь», the Psalter — a word essentially nobody pairs
  *   with a number. «Псалом 90» draws 78K.
  * - Romanian titles it „Psalmii", the plural. „Psalmul 50" draws 40K.
+ * - French titles it « Psaumes ». « psaume 91 » is the singular people type.
  *
  * Spanish needs no entry: its publisher already titles the book "Salmo".
  *
@@ -137,12 +139,39 @@ const SEARCH_SLUG: Partial<Record<string, Partial<Record<string, string>>>> = {
 	'pt-pt': { PSA: 'salmo' },
 	ru: { PSA: 'псалом' },
 	ro: { PSA: 'psalmul' },
+	fr: { PSA: 'psaume' },
 };
 
 /** Common alternate spellings that resolve and 301 to the canonical book slug. */
 const BOOK_ALIASES: Partial<Record<string, Partial<Record<string, string>>>> = {
 	es: { salmos: 'PSA' },
 	'es-es': { salmos: 'PSA' },
+	it: { salmi: 'PSA' },
+	pl: { psalmow: 'PSA', psalmy: 'PSA', objawienie: 'REV' },
+	// The publisher's own titles, which these pages used before 2026-12.
+	ru: {
+		'послание-иакова': 'JAS',
+		'1-е-посл-петра': '1PE',
+		'2-е-посл-петра': '2PE',
+		'1-е-посл-иоанна': '1JN',
+		'2-е-посл-иоанна': '2JN',
+		'3-е-посл-иоанна': '3JN',
+		'послание-иуды': 'JUD',
+		'послание-римлянам': 'ROM',
+		'1-е-посл-коринфянам': '1CO',
+		'2-е-посл-коринфянам': '2CO',
+		'послание-галатам': 'GAL',
+		'послание-эфесянам': 'EPH',
+		'послание-филиппийцам': 'PHP',
+		'послание-колоссянам': 'COL',
+		'1-е-посл-фессалоникийцам': '1TH',
+		'2-е-посл-фессалоникийцам': '2TH',
+		'1-е-посл-тимофею': '1TI',
+		'2-е-посл-тимофею': '2TI',
+		'послание-титу': 'TIT',
+		'послание-филимону': 'PHM',
+		'послание-евреям': 'HEB',
+	},
 };
 
 export function bookSlug(locale: Locale, usfm: string): string {
@@ -268,8 +297,26 @@ const CHAPTER_FORM: Partial<Record<string, Partial<Record<string, string>>>> = {
 	 * each psalm's own heading, which is the same fact arriving from the other
 	 * direction.
 	 */
-	ru: { PSA: 'Псалом' },
+	ru: {
+		PSA: 'Псалом',
+		// «1-е послание к Коринфянам 13» puts two numbers around the name. This is
+		// how a reference to a numbered letter is written.
+		'1CO': '1 Коринфянам',
+		'2CO': '2 Коринфянам',
+		'1TH': '1 Фессалоникийцам',
+		'2TH': '2 Фессалоникийцам',
+		'1TI': '1 Тимофею',
+		'2TI': '2 Тимофею',
+		'1PE': '1 Петра',
+		'2PE': '2 Петра',
+		'1JN': '1 Иоанна',
+		'2JN': '2 Иоанна',
+		'3JN': '3 Иоанна',
+	},
 	ro: { PSA: 'Psalmul' },
+	// Same split as French: a plural title, and one of them at a time.
+	it: { PSA: 'Salmo' },
+	pl: { PSA: 'Psalm' },
 };
 
 export function localeBookNameForChapter(locale: Locale, usfm: string): string {

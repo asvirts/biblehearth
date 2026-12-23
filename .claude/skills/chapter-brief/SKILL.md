@@ -35,12 +35,12 @@ Then read `docs/editorial-voice.md`, `src/content/chapters/psalms-23.md` as the
 worked example, and the schema comments in `src/content.config.ts`. Together
 they define the voice, the expected fields, and the validation contract.
 
-For a Portuguese or Spanish study, the dossier's output path points to the
-English file. Keep its filename and USFM, and write under
-`src/content/chapters/pt/` or `src/content/chapters/es/`. Use local reference
-names in the prose. Resolve links with `chapterStudyPath` for that locale and
-check that each destination has a published brief. Both languages use
-`/salmo/23` after the locale prefix. Keep the original topic IDs in
+For a study in another language, read `docs/languages.md` first. The dossier's
+output path points to the English file. Keep its filename and USFM, and write
+under `src/content/chapters/{lang}/`: es, pt, fr, ru, ro, id, it, de or pl. Use
+local reference names in the prose, and the verse numbers of the Bible that
+language shows. Resolve links with `chapterStudyPath` for that locale and check
+that each destination has a published brief. Keep the original topic IDs in
 `relatedTopics` so the translated topic index can group the study.
 
 ## Step 2 — Find the thing that makes this chapter itself
@@ -169,7 +169,7 @@ to register.
 
 After a separately authorized production deployment, check the build's IndexNow
 receipt. The `postbuild` changed-content workflow includes changed chapter URLs,
-their book hubs and the Portuguese or Spanish directories those studies supply.
+their book hubs and the language directories those studies supply.
 A confirmed automatic submission completes
 this step. If the build reports a missing baseline or a submission failure,
 report that outcome and follow the project's manual-submission instructions

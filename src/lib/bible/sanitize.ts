@@ -40,16 +40,22 @@ const TOKEN =
 const ATTR =
 	/([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
 
+/**
+ * An ampersand that does not already start a character reference. Some
+ * publishers send `dell&#39;ombra`; escaping that again would print the code.
+ */
+const BARE_AMPERSAND = /&(?!(?:#\d+|#x[\da-f]+|[a-z][a-z\d]*);)/gi;
+
 function escapeText(value: string): string {
 	return value
-		.replaceAll('&', '&amp;')
+		.replace(BARE_AMPERSAND, '&amp;')
 		.replaceAll('<', '&lt;')
 		.replaceAll('>', '&gt;');
 }
 
 function escapeAttr(value: string): string {
 	return value
-		.replaceAll('&', '&amp;')
+		.replace(BARE_AMPERSAND, '&amp;')
 		.replaceAll('<', '&lt;')
 		.replaceAll('>', '&gt;')
 		.replaceAll('"', '&quot;');

@@ -6,13 +6,12 @@ import type {
 } from 'next';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import superjson from 'superjson';
-import { listTopics, topicPath } from '../topics';
-import { answerPath, listAnswers } from '../answers';
-import { getEntry } from '../content';
-import { absoluteUrl, verseHubPath } from '../bible/urls';
+import { findTopic, listTopics, topicPath } from '../topics';
+import { answerPath, findAnswer, listAnswers } from '../answers';
+import { absoluteUrl, localeVerseHubPath } from '../bible/urls';
 import { usfmFromLocaleBookSlug } from '../bible/books';
 import { hebrewChapter } from '../bible/psalms';
-import { isNumericChapter, isNumericVerse, usfmFromBookSlug, verseUsfm } from '../bible/usfm';
+import { isNumericChapter, isNumericVerse, verseUsfm } from '../bible/usfm';
 import { chapterBriefIndex, chapterStudyPath } from '../commentary';
 import {
 	answerMarkdown,
@@ -23,7 +22,7 @@ import {
 	topicMarkdown,
 	verseBriefMarkdown,
 } from '../markdown';
-import { listVerseBriefs } from '../verse-briefs';
+import { findVerseBrief } from '../verse-briefs';
 import { hasLocalizedHubs } from '../i18n/navigation';
 import { matchPage, type PageMatch } from './routes';
 import { loaders } from './loaders';
@@ -86,6 +85,7 @@ export async function negotiateMarkdown(
 	context: PageContext,
 ): Promise<Response | null> {
 	const { request, site, locals } = context;
+	const { locale } = locals;
 	const pathname = new URL(request.url).pathname;
 
 	if (match.kind === 'Home') {
@@ -101,22 +101,22 @@ export async function negotiateMarkdown(
 		return markdownNotFoundPage(pathname, site);
 	}
 	if (match.kind === 'TopicDetail' && match.params.slug) {
-		const topic = await getEntry('topics', match.params.slug);
-		if (!topic || topic.data.draft) return markdownNotFoundPage(pathname, site);
-		return markdownResponse(await topicMarkdown(topic, site), {
-			canonical: absoluteUrl(site, topicPath(topic.id)),
-			lang: 'en',
+		const topic = await findTopic(match.params.slug, locale);
+		if (!topic) return markdownNotFoundPage(pathname, site);
+		return markdownResponse(await topicMarkdown(topic, site, locale), {
+			canonical: absoluteUrl(site, topicPath(topic.id, locale)),
+			lang: locale.htmlLang,
 			request,
 			noindex: false,
 			varyAccept: true,
 		});
 	}
 	if (match.kind === 'AnswerDetail' && match.params.slug) {
-		const answer = await getEntry('answers', match.params.slug);
-		if (!answer || answer.data.draft) return markdownNotFoundPage(pathname, site);
-		return markdownResponse(await answerMarkdown(answer, site), {
-			canonical: absoluteUrl(site, answerPath(answer.id)),
-			lang: 'en',
+		const answer = await findAnswer(match.params.slug, locale);
+		if (!answer) return markdownNotFoundPage(pathname, site);
+		return markdownResponse(await answerMarkdown(answer, site, locale), {
+			canonical: absoluteUrl(site, answerPath(answer.id, locale)),
+			lang: locale.htmlLang,
 			request,
 			noindex: false,
 			varyAccept: true,
@@ -142,15 +142,16 @@ export async function negotiateMarkdown(
 		if (!isNumericChapter(match.params.chapter) || !isNumericVerse(match.params.verse)) {
 			return markdownNotFoundPage(pathname, site);
 		}
-		const bookUsfm = usfmFromBookSlug(match.params.book);
-		if (!bookUsfm) return markdownNotFoundPage(pathname, site);
-		const usfm = verseUsfm(bookUsfm, match.params.chapter, match.params.verse);
-		const entry = (await listVerseBriefs()).find((item) => item.data.usfm === usfm);
+		const bookUsfm = usfmFromLocaleBookSlug(locale, match.params.book);
+		const hebrew = bookUsfm ? hebrewChapter(locale, bookUsfm, match.params.chapter) : null;
+		if (!bookUsfm || hebrew === null) return markdownNotFoundPage(pathname, site);
+		const usfm = verseUsfm(bookUsfm, String(hebrew), match.params.verse);
+		const entry = await findVerseBrief(usfm, locale);
 		if (entry) {
-			const canonicalPath = verseHubPath(usfm) ?? pathname;
-			return markdownResponse(await verseBriefMarkdown(entry, site), {
+			const canonicalPath = localeVerseHubPath(usfm, locale) ?? pathname;
+			return markdownResponse(await verseBriefMarkdown(entry, site, locale), {
 				canonical: absoluteUrl(site, canonicalPath),
-				lang: 'en',
+				lang: locale.htmlLang,
 				request,
 				noindex: false,
 				varyAccept: true,

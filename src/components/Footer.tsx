@@ -1,66 +1,31 @@
+import { footerCopy } from '../lib/i18n/copy/footers';
 import { hasLocalizedHubs, hubPath, LANGUAGE_NAMES, STUDY_LANGUAGES } from '../lib/i18n/navigation';
 import { ABOUT_PATH, CONTACT_PATH, PRIVACY_PATH } from '../lib/site';
 import { useFooterData } from './FooterContext';
 
-const FOOTER_COPY = {
-	en: {
-		aria: 'Footer',
-		read: 'Read',
-		versions: 'Bible versions',
-		votd: 'Verse of the day',
-		studies: 'Chapter studies',
-		languages: 'Languages',
-		topics: 'Topics',
-		allTopics: 'All topics',
-		answers: 'Answers',
-		allAnswers: 'All questions',
-		site: 'This site',
-		about: 'About BibleHearth',
-		contact: 'Contact',
-		attributions: 'Attributions',
-		privacy: 'Privacy',
-	},
-	es: {
-		aria: 'Pie de página',
-		read: 'Leer',
-		versions: 'Versiones de la Biblia',
-		votd: 'Versículo del día',
-		studies: 'Estudios por capítulo',
-		languages: 'Idiomas',
-		topics: 'Temas',
-		allTopics: 'Todos los temas',
-		answers: 'Respuestas',
-		allAnswers: 'Todas las preguntas',
-		site: 'Este sitio (en inglés)',
-		about: 'Acerca de BibleHearth',
-		contact: 'Contacto',
-		attributions: 'Atribuciones',
-		privacy: 'Privacidad',
-	},
-	pt: {
-		aria: 'Rodapé',
-		read: 'Ler',
-		versions: 'Versões da Bíblia',
-		votd: 'Versículo do dia',
-		studies: 'Estudos por capítulo',
-		languages: 'Idiomas',
-		topics: 'Temas',
-		allTopics: 'Todos os temas',
-		answers: 'Respostas',
-		allAnswers: 'Todas as perguntas',
-		site: 'Este site (em inglês)',
-		about: 'Sobre o BibleHearth',
-		contact: 'Contato',
-		attributions: 'Atribuições',
-		privacy: 'Privacidade',
-	},
-} as const;
+const EN = {
+	aria: 'Footer',
+	read: 'Read',
+	versions: 'Bible versions',
+	votd: 'Verse of the day',
+	studies: 'Chapter studies',
+	languages: 'Languages',
+	topics: 'Topics',
+	allTopics: 'All topics',
+	answers: 'Answers',
+	allAnswers: 'All questions',
+	site: 'This site',
+	about: 'About BibleHearth',
+	contact: 'Contact',
+	attributions: 'Attributions',
+	privacy: 'Privacy',
+};
 
 export default function Footer({ lang = 'en' }: { lang?: string }) {
 	const { topics, answers } = useFooterData();
 	const localized = hasLocalizedHubs(lang);
-	const baseLang = lang.toLowerCase().split('-')[0] as keyof typeof FOOTER_COPY;
-	const copy = FOOTER_COPY[baseLang] ?? FOOTER_COPY.en;
+	const translated = footerCopy(lang);
+	const copy = translated ?? EN;
 	return (
 		<>
 			<footer className="site-footer">
@@ -160,21 +125,11 @@ export default function Footer({ lang = 'en' }: { lang?: string }) {
 						</div>
 					</nav>
 					<p>
-						{baseLang === 'es' ? (
+						{translated ? (
 							<>
-								BibleHearth muestra Escrituras con licencia de la Plataforma YouVersion junto con el
-								aviso de derechos de autor de cada editorial. Ver{' '}
+								{translated.licensing[0]}{' '}
 								<a href="/attributions" hrefLang="en">
-									atribuciones y licencias (en inglés)
-								</a>
-								.
-							</>
-						) : baseLang === 'pt' ? (
-							<>
-								O BibleHearth exibe Escrituras licenciadas pela Plataforma YouVersion junto com o
-								aviso de direitos autorais exigido por cada editora. Veja{' '}
-								<a href="/attributions" hrefLang="en">
-									atribuições e licenças (em inglês)
+									{translated.licensing[1]}
 								</a>
 								.
 							</>

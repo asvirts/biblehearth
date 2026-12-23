@@ -1,11 +1,15 @@
 import type { AnswerRef } from '../lib/answers';
+import type { Locale } from '../lib/i18n/locales';
+import { answerPath } from '../lib/paths';
+
 type Props = {
 	heading: string;
 	answers: readonly AnswerRef[];
+	locale?: Locale;
 };
 
 export default function RelatedQuestions(props: Props) {
-	const { heading, answers } = props;
+	const { heading, answers, locale } = props;
 	return (
 		<>
 			{answers.length ? (
@@ -14,7 +18,7 @@ export default function RelatedQuestions(props: Props) {
 					<ul className="topic-links">
 						{answers.map((answer) => (
 							<li key={answer.slug}>
-								<a href={`/answers/${answer.slug}`}>{answer.question}</a>
+								<a href={answerPath(answer.slug, locale)}>{answer.question}</a>
 							</li>
 						))}
 					</ul>

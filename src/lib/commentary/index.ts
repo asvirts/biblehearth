@@ -1,7 +1,8 @@
 import { chapterStudyPath, bookStudyPath, STUDY_HUB_PATH } from './paths';
 export { STUDY_HUB_PATH, bookStudyPath, chapterStudyPath, studyHubPath } from './paths';
 import { getCollection, type CollectionEntry } from '../content';
-import { DEFAULT_LOCALE, localeForCode, type Locale } from '../i18n/locales';
+import { entryLocale } from '../content/locales';
+import { DEFAULT_LOCALE, type Locale } from '../i18n/locales';
 
 export type ChapterBrief = CollectionEntry<'chapters'>;
 
@@ -54,11 +55,7 @@ export { commentaryParagraphs, commentaryPlainText, escapeHtml } from './text';
  * somebody added on a branch.
  */
 export function briefLocale(brief: ChapterBrief): Locale {
-	const [first = '', ...rest] = brief.id.split('/');
-	if (rest.length === 0) {
-		return DEFAULT_LOCALE;
-	}
-	return localeForCode(first) ?? DEFAULT_LOCALE;
+	return entryLocale(brief.id);
 }
 
 /**

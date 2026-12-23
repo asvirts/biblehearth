@@ -168,7 +168,7 @@ export async function loadVersionChapter(context: PageContext) {
 		studyHref,
 		currentBookSlug,
 		index: index && book ? projectReaderToolbar(index, book.id, locale) : null,
-		book: book ? projectBookLabel(book) : null,
+		book: book ? projectBookLabel(book, locale) : null,
 		catalog: projectVersionOptions(catalog),
 		passage,
 		previousHref,

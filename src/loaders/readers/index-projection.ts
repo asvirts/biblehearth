@@ -1,7 +1,8 @@
 import type { BibleVersion } from '@youversion/platform-core';
-import { bookSlug } from '../../lib/bible/books';
+import { bookName, bookSlug, hasBook } from '../../lib/bible/books';
 import { bookPath } from '../../lib/bible/urls';
 import { DEFAULT_LOCALE, type Locale } from '../../lib/i18n/locales';
+import { hasLocalizedHubs } from '../../lib/i18n/navigation';
 import type { IndexedBible, IndexedBook, IndexedChapter } from '../../lib/youversion/api';
 import { readableChapters } from '../../lib/youversion/display';
 
@@ -24,6 +25,19 @@ export type VersionOption = Pick<
 	'id' | 'abbreviation' | 'localized_abbreviation' | 'localized_title' | 'title'
 >;
 
+/**
+ * A book's name in the reader.
+ *
+ * Languages with their own studies use the names those studies use. Some
+ * publishers set titles as headings: the Italian Bible calls Romans "EPISTOLA DI
+ * S. PAOLO A'~ROMANI".
+ */
+export function readerBookTitle(locale: Locale, book: Pick<IndexedBook, 'id' | 'title'>): string {
+	return hasLocalizedHubs(locale.code) && hasBook(locale, book.id)
+		? bookName(locale, book.id)
+		: book.title;
+}
+
 /** Project only after server-side existence and previous/next checks finish. */
 export function projectBookList(
 	index: IndexedBible,
@@ -33,7 +47,7 @@ export function projectBookList(
 	return {
 		books: index.books.map(({ id, title, abbreviation, canon }) => ({
 			id,
-			title,
+			title: readerBookTitle(locale, { id, title }),
 			abbreviation,
 			canon,
 			...(versionSlug ? { href: bookPath(versionSlug, id, locale) } : {}),
@@ -50,11 +64,12 @@ export function projectChapterList(
 	versionSlug?: string,
 	locale: Locale = DEFAULT_LOCALE,
 ): ChapterListBook {
-	const { id, title, full_title } = book;
+	const { id, full_title } = book;
+	const title = readerBookTitle(locale, book);
 	return {
 		id,
 		title,
-		full_title,
+		full_title: title === book.title ? full_title : title,
 		...(versionSlug ? { bookHref: bookPath(versionSlug, id, locale) } : {}),
 		chapters: chapterOptions(book),
 	};
@@ -70,17 +85,24 @@ export function projectReaderToolbar(
 			book.id === bookId
 				? {
 						id: book.id,
-						title: book.title,
+						title: readerBookTitle(locale, book),
 						slug: bookSlug(locale, book.id),
 						chapters: chapterOptions(book),
 					}
-				: { id: book.id, title: book.title, slug: bookSlug(locale, book.id) },
+				: {
+						id: book.id,
+						title: readerBookTitle(locale, book),
+						slug: bookSlug(locale, book.id),
+					},
 		),
 	};
 }
 
-export function projectBookLabel(book: IndexedBook): Pick<IndexedBook, 'id' | 'title'> {
-	return { id: book.id, title: book.title };
+export function projectBookLabel(
+	book: IndexedBook,
+	locale: Locale = DEFAULT_LOCALE,
+): Pick<IndexedBook, 'id' | 'title'> {
+	return { id: book.id, title: readerBookTitle(locale, book) };
 }
 
 /** Catalog choices need names and collision-safe slug inputs, not licence text. */

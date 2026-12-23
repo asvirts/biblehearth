@@ -7,9 +7,10 @@ import Passage from '../../components/Passage';
 import CopyrightNotice from '../../components/CopyrightNotice';
 import StatusMessage from '../../components/StatusMessage';
 import { answerFaqHeading, answerPath, topicPath } from '../../lib/paths';
-import { formatReference } from '../../lib/bible/refs-core';
-import { bookSlugFromUsfm } from '../../lib/bible/usfm';
-import { absoluteUrl, englishChapterPath as chapterPath } from '../../lib/urls';
+import { absoluteUrl } from '../../lib/urls';
+import { articleCopy } from '../../lib/i18n/copy/articles';
+import { hubPath } from '../../lib/i18n/navigation';
+import { strings } from '../../lib/i18n/strings';
 import { breadcrumbJsonLd, articleJsonLd, faqJsonLd, itemListJsonLd } from '../../lib/seo';
 import { articleShareFields } from '../../lib/images/og';
 import type { EditorialFigure } from '../../lib/images/types';
@@ -18,17 +19,17 @@ import type { loadAnswerDetail } from '../../loaders/editorial/AnswerDetail';
 export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>): ReactElement {
 	const {
 		site,
+		locale,
+		alternates,
 		answer,
 		anchor,
 		views,
 		version,
 		versionAbbreviation,
-		readerSlug,
+		citations,
 		passages,
 		degraded,
 		anchorReference,
-		anchorChapterReference,
-		anchorChapterHref,
 		anchorVerses,
 		canonicalPath,
 		title,
@@ -42,13 +43,11 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 		bodyHtml,
 	} = data;
 	const context = { site: new URL(site) };
-	function readerHref(usfm: string): string {
-		const [book, chapter, verse] = usfm.split('.');
-		if (!book || !chapter) return '/versions';
-		if (verse && !verse.includes('-'))
-			return `/verse/${bookSlugFromUsfm(book)}/${chapter}/${verse}`;
-		return readerSlug ? chapterPath(readerSlug, book, chapter) : '/versions';
-	}
+	const copy = articleCopy(locale.code);
+	const t = strings(locale);
+	const home = hubPath(locale.code);
+	const hub = hubPath(locale.code, '/answers');
+	const chapter = citations[anchor.chapter]!;
 	return (
 		<PageLayout
 			title={title}
@@ -56,6 +55,9 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 			canonicalPath={canonicalPath}
 			activeNav="answers"
 			markdown
+			lang={locale.htmlLang}
+			dir={locale.dir}
+			alternates={alternates}
 			image={share?.image}
 			imageWidth={share?.imageWidth}
 			imageHeight={share?.imageHeight}
@@ -65,8 +67,8 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 			modifiedTime={answer.data.reviewedAt}
 			jsonLd={[
 				breadcrumbJsonLd(context.site, [
-					{ name: 'BibleHearth', path: '/' },
-					{ name: 'Answers', path: '/answers' },
+					{ name: 'BibleHearth', path: home },
+					{ name: t.nav.answers, path: hub },
 					{ name: answer.data.label, path: canonicalPath },
 				]),
 				articleJsonLd({
@@ -74,14 +76,14 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 					path: canonicalPath,
 					headline,
 					description,
-					inLanguage: 'en',
+					inLanguage: locale.htmlLang,
 					datePublished: answer.data.publishedAt,
 					dateModified: answer.data.reviewedAt,
 					about: answer.data.entity,
 					...articleShareFields(share),
 				}),
 				itemListJsonLd({
-					name: `Readings of ${anchorReference}`,
+					name: copy.answer.readingsOf(anchorReference),
 					items: views.map((view) => ({
 						name: view.name,
 						url: `${absoluteUrl(context.site, canonicalPath)}#${view.id}`,
@@ -91,9 +93,10 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 			]}
 		>
 			<Breadcrumbs
+				label={t.nav.breadcrumb}
 				items={[
-					{ label: 'Home', href: '/' },
-					{ label: 'Answers', href: '/answers' },
+					{ label: t.home, href: home },
+					{ label: t.nav.answers, href: hub },
 					{ label: answer.data.label },
 				]}
 			/>
@@ -108,28 +111,25 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 			{degraded ? (
 				<StatusMessage
 					variant="notice"
-					title="Scripture is temporarily unavailable"
-					message="The passages for this page could not be loaded. The explanations below are still available."
+					title={copy.scriptureUnavailable}
+					message={copy.answer.unavailable}
 				/>
 			) : null}
 
 			<section className="answer-passage">
-				<h2>The passage: {anchorReference}</h2>
+				<h2>{copy.answer.passage(anchorReference)}</h2>
 				{passages.get(anchor.passage) ? (
 					<Passage html={passages.get(anchor.passage)!.content} />
 				) : null}
 				<p className="muted">
-					<a href={anchorChapterHref}>
-						Read {anchorChapterReference}
-						{versionAbbreviation ? ` in ${versionAbbreviation}` : ''}
-					</a>
+					<a href={chapter.href}>{copy.answer.readIn(chapter.label, versionAbbreviation)}</a>
 				</p>
 				<p className="muted">
-					Compare translations:{' '}
+					{copy.answer.verses}{' '}
 					{anchorVerses.map((usfm, i) => (
 						<Fragment key={usfm}>
 							{i > 0 ? ' · ' : ''}
-							<a href={readerHref(usfm)}>{formatReference(usfm)}</a>
+							<a href={citations[usfm]!.href}>{citations[usfm]!.label}</a>
 						</Fragment>
 					))}
 				</p>
@@ -139,15 +139,17 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 				<div dangerouslySetInnerHTML={{ __html: bodyHtml }} />
 			</section>
 
-			<h2 id="views">The {views.length} main readings, compared</h2>
+			<h2 id="views">{copy.answer.readings(views.length)}</h2>
 
 			<div className="table-wrap">
 				<table className="comparison-table">
 					<thead>
 						<tr>
-							<th scope="col">Reading</th>
-							<th scope="col">Core claim</th>
-							<th scope="col">Key passages</th>
+							{copy.answer.columns.map((column) => (
+								<th scope="col" key={column}>
+									{column}
+								</th>
+							))}
 						</tr>
 					</thead>
 					<tbody>
@@ -157,7 +159,7 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 									<a href={`#${view.id}`}>{view.name}</a>
 								</td>
 								<td>{view.claim}</td>
-								<td>{view.verses.map((v) => formatReference(v.usfm)).join(', ')}</td>
+								<td>{view.verses.map((v) => citations[v.usfm]!.label).join(', ')}</td>
 							</tr>
 						))}
 					</tbody>
@@ -174,7 +176,7 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 						return (
 							<article className="verse-card" key={verse.usfm}>
 								<h4>
-									<a href={readerHref(verse.usfm)}>{formatReference(verse.usfm)}</a>
+									<a href={citations[verse.usfm]!.href}>{citations[verse.usfm]!.label}</a>
 								</h4>
 								{passage ? <Passage html={passage.content} /> : null}
 								<p className="gloss">{verse.gloss}</p>
@@ -182,26 +184,30 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 						);
 					})}
 
-					<h4 className="answer-label">What supports it</h4>
+					<h4 className="answer-label">{copy.answer.support}</h4>
 					<p>{view.support}</p>
 
-					<h4 className="answer-label">The strongest objection</h4>
+					<h4 className="answer-label">{copy.answer.objection}</h4>
 					<p>{view.objection}</p>
 
-					{view.held ? <p className="muted answer-held">Held by: {view.held}</p> : null}
+					{view.held ? (
+						<p className="muted answer-held">
+							{copy.answer.held} {view.held}
+						</p>
+					) : null}
 				</section>
 			))}
 
 			{answer.data.bottomLine ? (
 				<section className="answer-bottom-line">
-					<h2>Where the evidence leaves it</h2>
+					<h2>{copy.answer.bottomLine}</h2>
 					<p>{answer.data.bottomLine}</p>
 				</section>
 			) : null}
 
 			{answer.data.caution.length ? (
 				<section className="topic-misuse">
-					<h2>Limits and common misreadings of {anchorReference}</h2>
+					<h2>{copy.answer.limitsOf(anchorReference)}</h2>
 					{answer.data.caution.map((paragraph, index) => (
 						<p key={`${index}:${paragraph}`}>{paragraph}</p>
 					))}
@@ -210,7 +216,11 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 
 			{answer.data.faqs.length ? (
 				<section className="topic-faq">
-					<h2>{answerFaqHeading(answer.data)}</h2>
+					<h2>
+						{locale.prefix
+							? copy.faqs(answer.data.faqSubject ?? answer.data.label)
+							: answerFaqHeading(answer.data)}
+					</h2>
 					{answer.data.faqs.map((faq) => (
 						<div className="faq-item" key={faq.q}>
 							<h3>{faq.q}</h3>
@@ -221,11 +231,11 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 			) : null}
 
 			<section className="answer-elsewhere">
-				<h2>Every passage cited on this page</h2>
+				<h2>{copy.answer.cited}</h2>
 				<ul className="topic-links">
 					{citedRefs.map((usfm) => (
 						<li key={usfm}>
-							<a href={readerHref(usfm)}>{formatReference(usfm)}</a>
+							<a href={citations[usfm]!.href}>{citations[usfm]!.label}</a>
 						</li>
 					))}
 				</ul>
@@ -233,18 +243,18 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 
 			{relatedTopics.length || otherAnswers.length ? (
 				<section>
-					<h2>Keep reading</h2>
+					<h2>{copy.answer.keepReading}</h2>
 					<div className="version-grid">
 						{otherAnswers.map((item) => (
-							<a className="tile" href={answerPath(item.id)} key={item.id}>
-								<span className="tile-kicker">Answer</span>
+							<a className="tile" href={answerPath(item.id, locale)} key={item.id}>
+								<span className="tile-kicker">{copy.answer.kicker}</span>
 								{item.data.question}
 							</a>
 						))}
 						{relatedTopics.map((item) => (
-							<a className="tile" href={topicPath(item.id)} key={item.id}>
-								<span className="tile-kicker">Topic</span>
-								Bible verses about {item.data.title.toLowerCase()}
+							<a className="tile" href={topicPath(item.id, locale)} key={item.id}>
+								<span className="tile-kicker">{copy.topicKicker}</span>
+								{copy.versesAbout(item.data.subject ?? item.data.title.toLowerCase())}
 							</a>
 						))}
 					</div>
@@ -252,13 +262,18 @@ export function AnswerDetail(data: Awaited<ReturnType<typeof loadAnswerDetail>>)
 			) : null}
 
 			<aside className="topic-provenance">
-				<p className="muted">
-					Updated {reviewed}. Published by <a href="/about#who-runs-this">BibleHearth</a>. This page
-					presents the main readings of a disputed passage, along with the evidence and objections
-					attached to each one. It is written as a non-denominational explainer.{' '}
-					<a href="/about#editorial-process">How our studies are prepared</a>.
-				</p>
-				{version ? <CopyrightNotice version={version} /> : null}
+				{locale.prefix ? (
+					<p className="muted">
+						{copy.provenance(reviewed)} {copy.answer.approach}
+					</p>
+				) : (
+					<p className="muted">
+						Updated {reviewed}. Published by <a href="/about#who-runs-this">BibleHearth</a>.{' '}
+						{copy.answer.approach}{' '}
+						<a href="/about#editorial-process">How our studies are prepared</a>.
+					</p>
+				)}
+				{version ? <CopyrightNotice lang={locale.code} version={version} /> : null}
 			</aside>
 		</PageLayout>
 	);

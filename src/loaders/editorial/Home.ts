@@ -12,7 +12,7 @@ import { shareCardFromFigure } from '../../lib/images/og';
 import {
 	displayAbbreviation,
 	getDefaultVersion,
-	getPassageHtml,
+	getExcerptHtml,
 	getVerseOfTheDay,
 	listVersions,
 	startReadingChapter,
@@ -58,10 +58,7 @@ export async function loadHome(context: PageContext) {
 			try {
 				votd = await getVerseOfTheDay();
 				if (votd) {
-					votdPassage = await getPassageHtml(defaultVersion.id, votd.passage_id, {
-						headings: false,
-						notes: false,
-					});
+					votdPassage = await getExcerptHtml(defaultVersion.id, votd.passage_id);
 				}
 				if (!votdPassage) degraded = true;
 			} catch {

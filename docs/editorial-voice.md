@@ -123,9 +123,13 @@ Help the reader make a decision or finish a task. Do not turn every paragraph
 into an argument. Legal, privacy, licensing, attribution, and support language
 must keep the same factual promises after an edit.
 
-### Spanish and Brazilian Portuguese
+### Languages other than English
 
-Write naturally in the language of the page. Do not translate English sentence
+[languages.md](languages.md) holds the rules for each language: the Bible it
+shows, verse numbering, form of address and punctuation.
+
+Write naturally in the language of the page. Everything a page says about
+wording has to be true of the Bible that page shows. Do not translate English sentence
 structure word for word. Preserve references, claims, uncertainty, and the
 site's existing locale conventions. These pages currently receive model
 self-review; do not describe them as human-reviewed.

@@ -1,5 +1,6 @@
 import type { ResourceHandler } from '../lib/page/types';
 import { splitLocalePath } from '../lib/i18n/locales';
+import { hasLocalizedArticles } from '../lib/i18n/navigation';
 import { buildPageContext } from '../lib/page/context';
 import { GET as sitemapIndex } from './sitemap.xml';
 import { GET as sitemapAnswers } from './sitemap-answers.xml';
@@ -43,7 +44,12 @@ function matchResource(pathname: string): Match | null {
 		return { handler: rootFixed[rest]!, params: {} };
 	}
 
-	if (!locale.prefix) {
+	const localeMap = locale.prefix ? null : rest.match(/^\/sitemap-locale\/([^/]+)\.xml$/);
+	if (localeMap) {
+		return { handler: sitemapLocale, params: { locale: localeMap[1]! } };
+	}
+
+	if (!locale.prefix || hasLocalizedArticles(locale.code)) {
 		const verseMatch = rest.match(/^\/verse\/([^/]+)\/([^/]+)\/([^/]+)\.md$/);
 		if (verseMatch) {
 			try {
@@ -61,7 +67,6 @@ function matchResource(pathname: string): Match | null {
 		}
 
 		const patterns: ReadonlyArray<[RegExp, ResourceHandler, string]> = [
-			[/^\/sitemap-locale\/([^/]+)\.xml$/, sitemapLocale, 'locale'],
 			[/^\/topics\/([^/]+)\.md$/, topicMarkdown, 'slug'],
 			[/^\/answers\/([^/]+)\.md$/, answerMarkdown, 'slug'],
 		];

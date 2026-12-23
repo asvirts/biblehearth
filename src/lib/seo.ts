@@ -28,6 +28,7 @@ const OG_TERRITORY: Readonly<Record<string, string>> = {
 	ko: 'ko_KR',
 	ja: 'ja_JP',
 	id: 'id_ID',
+	it: 'it_IT',
 	hi: 'hi_IN',
 	pl: 'pl_PL',
 	nl: 'nl_NL',

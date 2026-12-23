@@ -52,6 +52,12 @@ const topics = defineCollection({
 		z.object({
 			/** "Anxiety" — the entity, not the query string. */
 			title: z.string().min(2).max(60),
+			/**
+			 * The title as it reads inside a sentence, article included: "la
+			 * ansiedad", "el Espíritu Santo". English derives it by lowercasing the
+			 * title; Spanish and Portuguese cannot, so their files state it.
+			 */
+			inSentence: z.string().min(2).max(70).optional(),
 			seoTitle: z.string().min(25).max(60).optional(),
 			figure: editorialFigureSchema(image).optional(),
 			/** Query variants; powers related-topic matching and internal search. */

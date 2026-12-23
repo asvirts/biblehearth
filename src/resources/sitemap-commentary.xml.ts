@@ -1,25 +1,9 @@
 import type { ResourceHandler } from '../lib/page/types';
-import { urlsetXmlWithLastmod, xmlResponse, type SitemapAlternate } from '../lib/sitemap';
+import { sitemapAlternates, urlsetXmlWithLastmod, xmlResponse } from '../lib/sitemap';
 import { CANON_ORDER } from '../lib/bible/chapters';
 import { hasBook } from '../lib/bible/books';
 import { LOCALES, type Locale } from '../lib/i18n/locales';
 import { briefedChapters, bookStudyPath, chapterStudyPath } from '../lib/commentary';
-
-function buildAlternates(
-	locales: readonly Locale[],
-	pathFor: (locale: Locale) => string,
-): SitemapAlternate[] | undefined {
-	if (locales.length <= 1) return undefined;
-	const entries: SitemapAlternate[] = locales.map((locale) => ({
-		hreflang: locale.htmlLang,
-		href: pathFor(locale),
-	}));
-	const english = locales.find((locale) => !locale.prefix);
-	if (english) {
-		entries.push({ hreflang: 'x-default', href: pathFor(english) });
-	}
-	return entries;
-}
 
 /**
  * Briefed book pages and briefed chapters only, in every locale that has them.
@@ -77,7 +61,7 @@ export const GET: ResourceHandler = async ({ request, site }) => {
 				.map((book) => ({
 					path: bookStudyPath(book, locale),
 					lastmod: briefedBooks.get(book),
-					alternates: buildAlternates(bookLocales.get(book) ?? [], (loc) =>
+					alternates: sitemapAlternates(bookLocales.get(book) ?? [], (loc) =>
 						bookStudyPath(book, loc),
 					),
 				})),
@@ -86,7 +70,7 @@ export const GET: ResourceHandler = async ({ request, site }) => {
 				return {
 					path: chapterStudyPath(book, number, locale),
 					lastmod: chapter.reviewedAt,
-					alternates: buildAlternates(chapterLocales.get(chapter.usfm) ?? [], (loc) =>
+					alternates: sitemapAlternates(chapterLocales.get(chapter.usfm) ?? [], (loc) =>
 						chapterStudyPath(book, number, loc),
 					),
 				};

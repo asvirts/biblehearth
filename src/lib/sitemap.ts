@@ -93,6 +93,23 @@ export type SitemapEntry = {
 	alternates?: readonly SitemapAlternate[];
 };
 
+/** Reciprocal language annotations, or none for a page in one language. */
+export function sitemapAlternates(
+	locales: readonly Locale[],
+	pathFor: (locale: Locale) => string,
+): SitemapAlternate[] | undefined {
+	if (locales.length <= 1) return undefined;
+	const entries: SitemapAlternate[] = locales.map((locale) => ({
+		hreflang: locale.htmlLang,
+		href: pathFor(locale),
+	}));
+	const english = locales.find((locale) => !locale.prefix);
+	if (english) {
+		entries.push({ hreflang: 'x-default', href: pathFor(english) });
+	}
+	return entries;
+}
+
 export function urlsetXml(
 	site: URL | undefined,
 	paths: readonly string[],

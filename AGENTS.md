@@ -67,6 +67,25 @@ npm run chapter:research -- "psalm 28"
 `src/lib/bible/usfm.ts` is the only place that distinction lives; use it rather
 than interpolating a book name in front of a number.
 
+### Other languages
+
+Nine languages have chapter studies, in `src/content/chapters/{lang}/`; Spanish
+and Portuguese also have `topics/`, `answers/` and `verses/` folders. The folder
+is the language, and filenames and cross-references stay English slugs. Read
+`docs/languages.md` before writing or editing one: verse numbers, psalm numbers
+and the wording under discussion all follow the Bible that language shows.
+
+- Collections load every language. Go through `src/lib/content/locales.ts` or the
+  `list…`/`find…` helpers with a locale; a bare `getCollection('topics')` mixes
+  languages into English pages.
+- A language's hubs open in `LOCALIZED_STUDY_LANGUAGES`, its articles in
+  `ARTICLE_LANGUAGES` (`src/lib/i18n/navigation.ts`). Localized topic, answer and
+  verse URLs exist only where a file does, and 404 otherwise.
+- `src/lib/i18n/copy/hubs.ts` and the book tables are for loaders only. Views get
+  finished labels and links in their model.
+- Only languages with articles submit a sitemap of their whole Bible. The rest
+  submit studies, because every reader page crawled is a metered passage fetch.
+
 ## llms.txt and markdown twins
 
 `/llms.txt` follows the [llmstxt.org](https://llmstxt.org) convention: a curated

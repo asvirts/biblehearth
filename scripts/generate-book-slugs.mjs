@@ -2,6 +2,7 @@
  * Regenerates the per-locale book slug tables under `src/lib/bible/books/`.
  *
  *   npm run books:generate
+ *   npm run books:generate -- it pl      only these tables
  *
  * The slugs are not invented here and they are not translated by us: they are
  * the publisher's own book titles for each locale's default version, slugified.
@@ -34,6 +35,9 @@ const LOCALES = JSON.parse(
 	readFileSync(join(root, 'scripts/data/locales.json'), 'utf8'),
 );
 const outDir = join(root, 'src/lib/bible/books');
+/** Names and slugs that replace the publisher's title; see the note in the file. */
+const NAMES = JSON.parse(readFileSync(join(root, 'scripts/data/book-names.json'), 'utf8'));
+const only = new Set(process.argv.slice(2).map(localeCode));
 
 function appKey() {
 	for (const file of ['.env.local', '.env']) {
@@ -66,13 +70,25 @@ for (const locale of LOCALES) {
 	if (!locale.prefix) continue;
 	if (locale.prefix !== code) throw new Error('Locale prefix does not match locale code');
 
+	emitted.push(code);
+	if (only.size > 0 && !only.has(code)) continue;
+
 	const index = await client.getIndex(selectedVersion);
+	const names = NAMES[code] ?? {};
 	const seen = new Map();
 	const rows = [];
+	const carried = new Set(index.books.map((book) => book.id));
+	const books = [
+		...index.books,
+		...Object.keys(names)
+			.filter((id) => !carried.has(id))
+			.map((id) => ({ id, title: names[id].name })),
+	].sort((a, b) => BOOK_IDS.indexOf(a.id) - BOOK_IDS.indexOf(b.id));
 
-	for (const book of index.books) {
+	for (const book of books) {
 		const usfm = knownBookId(book.id, validBookIds);
-		const slug = slugifyBookTitle(book.title);
+		const name = names[usfm]?.name ?? book.title;
+		const slug = names[usfm]?.slug ?? slugifyBookTitle(name);
 		if (!slug) {
 			throw new Error(`${locale.code}: ${book.id} "${book.title}" slugified to nothing`);
 		}
@@ -84,12 +100,11 @@ for (const locale of LOCALES) {
 			);
 		}
 		seen.set(slug, usfm);
-		rows.push({ usfm, slug, name: book.title });
+		rows.push({ usfm, slug, name });
 	}
 
 	writeFileSync(join(outDir, `${code}.ts`), bookTableSource(locale, rows));
 
-	emitted.push(code);
 	summary.push(
 		`${locale.code.padEnd(6)} ${String(rows.length).padStart(3)} books  ${rows.slice(0, 3).map((r) => r.slug).join(', ')}`,
 	);

@@ -4,18 +4,11 @@ import Passage from '../../components/Passage';
 import CopyrightNotice from '../../components/CopyrightNotice';
 import RelatedQuestions from '../../components/RelatedQuestions';
 import StatusMessage from '../../components/StatusMessage';
-import {
-	englishBookStudyPath as bookStudyPath,
-	englishChapterStudyPath as chapterStudyPath,
-	topicPath,
-} from '../../lib/paths';
-import { bookNameForChapter, bookNameFromUsfm } from '../../lib/bible/usfm';
-import {
-	absoluteUrl,
-	englishChapterPath as chapterPath,
-	englishVersePath as versePath,
-	versionPath,
-} from '../../lib/urls';
+import { topicPath } from '../../lib/paths';
+import { absoluteUrl } from '../../lib/urls';
+import { articleCopy } from '../../lib/i18n/copy/articles';
+import { hubPath } from '../../lib/i18n/navigation';
+import { strings } from '../../lib/i18n/strings';
 import { articleJsonLd, breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from '../../lib/seo';
 import { displayAbbreviation } from '../../lib/bible/version-display';
 import type { loadVerseHub } from '../../loaders/readers/verse-hub';
@@ -24,11 +17,13 @@ type Model = Awaited<ReturnType<typeof loadVerseHub>>;
 
 export function renderVerseHub(model: Model) {
 	const {
+		locale,
+		alternates,
 		brief,
 		hasChapterBrief,
-		chapterId,
-		verseId,
-		bookUsfm,
+		book,
+		chapter,
+		reviewed,
 		reference,
 		renderings,
 		status,
@@ -41,14 +36,17 @@ export function renderVerseHub(model: Model) {
 		nextLink,
 	} = model;
 	const site = new URL(model.site);
+	const copy = articleCopy(locale.code);
+	const t = strings(locale);
+	const home = hubPath(locale.code);
 	const httpError = !brief && status >= 500;
 	const indexable = Boolean(brief);
 
 	const jsonLd = brief
 		? [
 				breadcrumbJsonLd(site, [
-					{ name: 'BibleHearth', path: '/' },
-					{ name: bookNameFromUsfm(bookUsfm), path: bookStudyPath(bookUsfm) },
+					{ name: 'BibleHearth', path: home },
+					...(book.href ? [{ name: book.label, path: book.href }] : []),
 					{ name: reference, path: canonicalPath },
 				]),
 				articleJsonLd({
@@ -56,7 +54,7 @@ export function renderVerseHub(model: Model) {
 					path: canonicalPath,
 					headline: brief.title,
 					description,
-					inLanguage: 'en',
+					inLanguage: locale.htmlLang,
 					datePublished: brief.publishedAt,
 					dateModified: brief.reviewedAt,
 					about: brief.entity,
@@ -69,10 +67,10 @@ export function renderVerseHub(model: Model) {
 				...(renderings.length
 					? [
 							itemListJsonLd({
-								name: `${reference} in ${renderings.length} translations`,
+								name: copy.verse.inVersions(reference, renderings.length),
 								items: renderings.map((item) => ({
 									name: `${reference} (${displayAbbreviation(item.version)})`,
-									url: absoluteUrl(site, versePath(item.slug, bookUsfm, chapterId, verseId)),
+									url: absoluteUrl(site, item.href),
 								})),
 							}),
 						]
@@ -82,17 +80,17 @@ export function renderVerseHub(model: Model) {
 
 	const explanation = brief ? (
 		<article className="chapter-notes" aria-labelledby="verse-meaning">
-			<h2 id="verse-meaning">Meaning and context</h2>
+			<h2 id="verse-meaning">{copy.verse.meaning}</h2>
 			<p className="lede">{brief.summary}</p>
 			{status === 200 && renderings.length ? (
 				<p>
-					<a href="#translations">Compare translations</a>
+					<a href="#translations">{copy.verse.compare}</a>
 				</p>
 			) : null}
 			<div dangerouslySetInnerHTML={{ __html: brief.html }} />
 			{brief.faqs.length ? (
 				<section className="chapter-faq" id="questions">
-					<h2>Common questions about {reference}</h2>
+					<h2>{copy.faqs(reference)}</h2>
 					{brief.faqs.map((faq) => (
 						<div className="faq-item" key={faq.q}>
 							<h3>{faq.q}</h3>
@@ -101,14 +99,17 @@ export function renderVerseHub(model: Model) {
 					))}
 				</section>
 			) : null}
-			<p>
-				<a href={chapterStudyPath(bookUsfm, chapterId)}>
-					{hasChapterBrief ? 'Read the full' : 'Read the'} {bookNameForChapter(bookUsfm)}{' '}
-					{chapterId} {hasChapterBrief ? 'study' : 'commentary'}
-				</a>
-			</p>
+			{chapter.href ? (
+				<p>
+					<a href={chapter.href}>
+						{hasChapterBrief
+							? copy.verse.study(chapter.label)
+							: t.reader.readCommentary(chapter.label)}
+					</a>
+				</p>
+			) : null}
 			<section>
-				<h3>Sources and further reading</h3>
+				<h3>{copy.verse.sources}</h3>
 				<ul>
 					{brief.sources.map((source) => (
 						<li key={source.url}>
@@ -119,23 +120,22 @@ export function renderVerseHub(model: Model) {
 					))}
 				</ul>
 			</section>
-			<aside className="topic-provenance" aria-label="Provenance">
-				<p className="muted">
-					By <a href="/about#who-runs-this">BibleHearth</a>. Reviewed{' '}
-					{brief.reviewedAt.toLocaleDateString('en-US', {
-						timeZone: 'UTC',
-						year: 'numeric',
-						month: 'long',
-						day: 'numeric',
-					})}
-					.
-				</p>
-				<p className="muted">
-					<a href="/about#editorial-process">How we prepare our guides</a>
-					{' · '}
-					<a href="/about#corrections">Report a correction</a>
-				</p>
-			</aside>
+			{locale.prefix ? (
+				<aside className="topic-provenance" aria-label={t.nav.aboutStudy}>
+					<p className="muted">{copy.provenance(reviewed)}</p>
+				</aside>
+			) : (
+				<aside className="topic-provenance" aria-label="Provenance">
+					<p className="muted">
+						By <a href="/about#who-runs-this">BibleHearth</a>. Reviewed {reviewed}.
+					</p>
+					<p className="muted">
+						<a href="/about#editorial-process">How we prepare our guides</a>
+						{' · '}
+						<a href="/about#corrections">Report a correction</a>
+					</p>
+				</aside>
+			)}
 		</article>
 	) : null;
 
@@ -146,6 +146,9 @@ export function renderVerseHub(model: Model) {
 			canonicalPath={httpError ? undefined : canonicalPath}
 			noindex={!indexable}
 			markdown={indexable}
+			lang={locale.htmlLang}
+			dir={locale.dir}
+			alternates={alternates}
 			prev={previousLink?.href}
 			next={nextLink?.href}
 			ogType={brief ? 'article' : 'website'}
@@ -154,9 +157,10 @@ export function renderVerseHub(model: Model) {
 			jsonLd={jsonLd}
 		>
 			<Breadcrumbs
+				label={t.nav.breadcrumb}
 				items={[
-					{ label: 'Home', href: '/' },
-					{ label: bookNameFromUsfm(bookUsfm), href: bookStudyPath(bookUsfm) },
+					{ label: t.home, href: home },
+					book,
 					{ label: reference },
 				]}
 			/>
@@ -167,29 +171,26 @@ export function renderVerseHub(model: Model) {
 			{status !== 200 || renderings.length === 0 ? (
 				<StatusMessage
 					variant="notice"
-					title="This verse is unavailable"
-					message="Scripture could not be loaded right now. Please try again shortly."
+					title={copy.verse.unavailable}
+					message={copy.verse.retry}
 				/>
 			) : (
 				<>
-					{brief ? <h2 id="translations">Compare translations</h2> : null}
-					<p className="lede">
-						{reference} in {renderings.length} English translations. Each links through to the full
-						chapter for context.
-					</p>
+					{brief ? <h2 id="translations">{copy.verse.compare}</h2> : null}
+					<p className="lede">{copy.verse.versionsIntro(reference, renderings.length)}</p>
 
 					{renderings.map((item) => (
 						<article key={item.version.id} className="verse-card">
 							{brief ? (
 								<h3>
-									<a href={versePath(item.slug, bookUsfm, chapterId, verseId)}>
+									<a href={item.href}>
 										{item.version.localized_title || item.version.title} (
 										{displayAbbreviation(item.version)})
 									</a>
 								</h3>
 							) : (
 								<h2>
-									<a href={versePath(item.slug, bookUsfm, chapterId, verseId)}>
+									<a href={item.href}>
 										{item.version.localized_title || item.version.title} (
 										{displayAbbreviation(item.version)})
 									</a>
@@ -197,14 +198,15 @@ export function renderVerseHub(model: Model) {
 							)}
 							<Passage html={item.passage.content} />
 							<p className="muted">
-								<a href={chapterPath(item.slug, bookUsfm, chapterId)}>
-									Read {bookNameForChapter(bookUsfm)} {chapterId} in{' '}
-									{displayAbbreviation(item.version)}
+								<a href={item.chapterHref}>
+									{copy.verse.readIn(chapter.label, displayAbbreviation(item.version))}
 								</a>
 								{' · '}
-								<a href={versionPath(item.slug)}>About the {displayAbbreviation(item.version)}</a>
+								<a href={item.aboutHref}>
+									{copy.verse.aboutVersion(displayAbbreviation(item.version))}
+								</a>
 							</p>
-							<CopyrightNotice version={item.version} />
+							<CopyrightNotice lang={locale.code} version={item.version} />
 						</article>
 					))}
 
@@ -215,16 +217,20 @@ export function renderVerseHub(model: Model) {
 						</nav>
 					) : null}
 
-					<RelatedQuestions heading="Questions about this verse" answers={relatedAnswers} />
+					<RelatedQuestions
+						heading={copy.verse.questions}
+						answers={relatedAnswers}
+						locale={locale}
+					/>
 
 					{relatedTopics.length ? (
 						<section className="chapter-topics">
-							<h2>This verse appears in</h2>
+							<h2>{copy.verse.appearsIn}</h2>
 							<ul className="topic-links">
 								{relatedTopics.map((topic) => (
 									<li key={topic.slug}>
-										<a href={topicPath(topic.slug)}>
-											Bible verses about {topic.title.toLowerCase()}
+										<a href={topicPath(topic.slug, locale)}>
+											{copy.versesAbout(topic.subject ?? topic.title.toLowerCase())}
 										</a>
 									</li>
 								))}

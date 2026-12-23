@@ -62,6 +62,7 @@ const SEARCH_SLUG = {
 	'pt-pt': { PSA: 'salmo' },
 	ru: { PSA: 'псалом' },
 	ro: { PSA: 'psalmul' },
+	fr: { PSA: 'psaume' },
 };
 
 const SEPTUAGINT_LOCALES = new Set(['ru', 'ro', 'sr']);
@@ -84,7 +85,7 @@ async function localizedBookSlug(locale, usfm) {
 				fileURLToPath(new URL(`src/lib/bible/books/${locale}.ts`, root)),
 				'utf8',
 			);
-			for (const match of src.matchAll(/usfm:\s*'([^']+)',\s*slug:\s*'([^']+)'/g)) {
+			for (const match of src.matchAll(/usfm:\s*['"]([^'"]+)['"],\s*slug:\s*['"]([^'"]+)['"]/g)) {
 				map.set(match[1], match[2]);
 			}
 		} catch {
@@ -101,14 +102,30 @@ function parseFrontmatterUsfm(body) {
 	return m?.[1] ?? null;
 }
 
+/** Languages with hub pages built from their studies; see i18n/navigation.ts. */
+const HUB_LOCALES = new Set(['pt', 'es', 'fr', 'ru', 'ro', 'id', 'it', 'de', 'pl']);
+
+/** `es/anxiety` → its language folder, if any, and the shared English filename. */
+function splitId(relativeId) {
+	const slash = relativeId.indexOf('/');
+	return slash > 0
+		? { locale: relativeId.slice(0, slash), id: relativeId.slice(slash + 1) }
+		: { locale: '', id: relativeId };
+}
+
+/** The page, its directory and, outside English, the home page that lists it. */
+function articleUrls(relativeId, hub) {
+	const { locale, id } = splitId(relativeId);
+	const prefix = locale ? `/${locale}` : '';
+	return [`${prefix}${hub}/${id}`, `${prefix}${hub}`, ...(locale ? [prefix] : [])];
+}
+
 const AUTHORED = [
 	{
 		dir: 'src/content/chapters',
 		recursive: true,
 		urls: async (relativeId, body) => {
-			const slash = relativeId.indexOf('/');
-			const locale = slash > 0 ? relativeId.slice(0, slash) : '';
-			const id = slash > 0 ? relativeId.slice(slash + 1) : relativeId;
+			const { locale, id } = splitId(relativeId);
 			const cut = id.lastIndexOf('-');
 			const englishBook = id.slice(0, cut);
 			const chapterStr = id.slice(cut + 1);
@@ -127,24 +144,29 @@ const AUTHORED = [
 					: Number(chapterStr);
 			// These directories are derived from the studies in their own language.
 			// The versions catalog is independent of authored content.
-			const hubs = locale === 'pt' || locale === 'es'
+			const hubs = HUB_LOCALES.has(locale)
 				? ['', '/study', '/topics', '/answers'].map((suffix) => `/${locale}${suffix}`)
 				: [];
 			return [`/${locale}/${slug}/${chapterNum}`, `/${locale}/${slug}`, ...hubs];
 		},
 	},
-	{ dir: 'src/content/topics', recursive: false, urls: async (id) => [`/topics/${id}`, '/topics'] },
+	{ dir: 'src/content/topics', recursive: true, urls: async (id) => articleUrls(id, '/topics') },
 	{
 		dir: 'src/content/answers',
-		recursive: false,
-		urls: async (id) => [`/answers/${id}`, '/answers'],
+		recursive: true,
+		urls: async (id) => articleUrls(id, '/answers'),
 	},
 	{
 		dir: 'src/content/verses',
-		recursive: false,
-		urls: async (id) => {
+		recursive: true,
+		urls: async (relativeId, body) => {
+			const { locale, id } = splitId(relativeId);
 			const match = /^(.*)-(\d+)-(\d+)$/.exec(id);
-			return match ? [`/verse/${match[1]}/${match[2]}/${match[3]}`, '/study'] : [];
+			if (!match) return [];
+			const [, englishBook, chapter, verse] = match;
+			if (!locale) return [`/verse/${englishBook}/${chapter}/${verse}`, '/study'];
+			const slug = await localizedBookSlug(locale, parseFrontmatterUsfm(body)?.split('.')[0]);
+			return slug ? [`/${locale}/verse/${slug}/${chapter}/${verse}`, `/${locale}/study`] : [];
 		},
 	},
 ];

@@ -1,5 +1,5 @@
 import { localeForPrefix, splitLocalePath } from '../i18n/locales';
-import { hasLocalizedHubs, hubPath, isHubPath } from '../i18n/navigation';
+import { hasLocalizedArticles, hasLocalizedHubs, hubPath, isHubPath } from '../i18n/navigation';
 import { usfmFromLocaleBookSlug } from '../bible/books';
 import { chapterInRange, isCanonicalBook } from '../bible/chapters';
 import { hebrewChapter } from '../bible/psalms';
@@ -107,24 +107,25 @@ export function matchPage(pathname: string): PageMatch {
 	if (parts.some((part) => part.includes('/') || part.includes('\\') || part.includes('\0')))
 		return { kind: 'NotFound', params: {} };
 
-	// English-only editorial and verse-hub routes reject non-English prefixes.
+	// Articles exist in English and the languages they have been written in.
+	const hasArticles = !locale.prefix || hasLocalizedArticles(locale.code);
 	if (parts[0] === 'topics' && parts.length === 2) {
-		return locale.prefix
-			? { kind: 'NotFound', params: {} }
-			: { kind: 'TopicDetail', params: { slug: parts[1]! } };
+		return hasArticles
+			? { kind: 'TopicDetail', params: { slug: parts[1]! } }
+			: { kind: 'NotFound', params: {} };
 	}
 	if (parts[0] === 'answers' && parts.length === 2) {
-		return locale.prefix
-			? { kind: 'NotFound', params: {} }
-			: { kind: 'AnswerDetail', params: { slug: parts[1]! } };
+		return hasArticles
+			? { kind: 'AnswerDetail', params: { slug: parts[1]! } }
+			: { kind: 'NotFound', params: {} };
 	}
 	if (parts[0] === 'verse' && parts.length === 4) {
-		return locale.prefix
-			? { kind: 'NotFound', params: {} }
-			: {
+		return hasArticles
+			? {
 					kind: 'VerseHub',
 					params: { book: parts[1]!, chapter: parts[2]!, verse: parts[3]! },
-				};
+				}
+			: { kind: 'NotFound', params: {} };
 	}
 
 	if (parts[0] === 'bible' && parts.length >= 2 && parts.length <= 5) {

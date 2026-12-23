@@ -15,7 +15,7 @@ import { studyTopics } from '../../lib/i18n/study-topics';
 import { truncateWords } from '../../lib/bible/text';
 import { loadPassages } from '../../lib/bible/passages';
 import { HUB_TRANSLATION_SLUGS } from '../../lib/bible/translations';
-import { chapterPath, encodedPath, versePath } from '../../lib/bible/urls';
+import { chapterPath, encodedPath, localeVerseHubPath, versePath } from '../../lib/bible/urls';
 import { isNumericChapter } from '../../lib/bible/usfm';
 import {
 	bookStudyPath,
@@ -31,6 +31,7 @@ import {
 import { DEGRADED_CACHE_CONTROL, READER_CACHE_CONTROL, setCacheControl } from '../../lib/http';
 import { shareCardFromFigure } from '../../lib/images/og';
 import { listTopics } from '../../lib/topics';
+import { listVerseBriefs } from '../../lib/verse-briefs';
 import {
 	displayAbbreviation,
 	getDefaultVersion,
@@ -185,6 +186,15 @@ export async function loadStudyChapter(context: PageContext) {
 		scriptureFailed = true;
 	}
 
+	// The translation answered and has no such chapter: the Indonesian Bible has
+	// no Jeremiah. The study still stands on its own writing, so say the text is
+	// missing and drop the reader links, which would all be 404s.
+	const textUnavailable =
+		Boolean(locale.prefix && brief && version) && !chapterText && !scriptureFailed;
+	if (textUnavailable) {
+		readerLinks = [];
+	}
+
 	const otherVersions = readerLinks.filter((link) => link.slug !== shownSlug);
 
 	const hasStudyPage = (chapter: number) =>
@@ -209,10 +219,10 @@ export async function loadStudyChapter(context: PageContext) {
 	for (const verse of brief?.data.keyVerses ?? []) {
 		keyVerseLabels[verse.usfm] = localeReference(locale, verse.usfm);
 	}
-	// The version-neutral verse hubs only exist in English. Keep localized
-	// references in the version shown above the outline, without prefetching it.
+	// English has a comparison page for every verse. Elsewhere a reference opens
+	// the verse page written in that language, or the version shown above.
 	const readerVerseLinks: Record<string, string> = {};
-	if (locale.prefix && shownSlug && brief) {
+	if (locale.prefix && shownSlug && brief && !textUnavailable) {
 		const refs = [
 			...brief.data.outline.map(({ verses }) => `${usfm}.${verses}`),
 			...Object.keys(keyVerseLabels),
@@ -226,16 +236,29 @@ export async function loadStudyChapter(context: PageContext) {
 		}
 	}
 
+	if (locale.prefix && brief) {
+		for (const { data } of await listVerseBriefs(locale)) {
+			if (data.usfm in keyVerseLabels) {
+				readerVerseLinks[data.usfm] = localeVerseHubPath(data.usfm, locale)!;
+			}
+		}
+	}
+
 	const degraded = Boolean(brief) && (scriptureFailed || !version);
 	setCacheControl(context.response, degraded ? DEGRADED_CACHE_CONTROL : READER_CACHE_CONTROL);
 
-	const [allTopics, { byChapter: answersByChapter }] = locale.prefix
-		? [[], { byChapter: new Map<string, never[]>() }]
-		: await Promise.all([listTopics(), verseAnswerIndex()]);
+	const [allTopics, { byChapter: answersByChapter }] = await Promise.all([
+		listTopics(locale),
+		verseAnswerIndex(locale),
+	]);
 
-	const chapterAnswers = locale.prefix ? [] : (answersByChapter.get(usfm) ?? []);
+	const chapterAnswers = answersByChapter.get(usfm) ?? [];
 	const relatedTopics = locale.prefix
-		? studyTopics(locale.code, brief?.data.relatedTopics ?? [])
+		? studyTopics(
+				locale.code,
+				brief?.data.relatedTopics ?? [],
+				new Set(allTopics.map(({ id }) => id)),
+			)
 		: (brief?.data.relatedTopics ?? [])
 				.map((ref) => allTopics.find((topic) => topic.id === ref.id))
 				.filter((topic): topic is (typeof allTopics)[number] => Boolean(topic))
@@ -310,6 +333,7 @@ export async function loadStudyChapter(context: PageContext) {
 		readerLinks,
 		passages,
 		chapterText,
+		textUnavailable,
 		shownSlug,
 		otherVersions,
 		chapterAnswers,

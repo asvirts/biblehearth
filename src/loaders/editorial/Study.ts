@@ -1,11 +1,10 @@
 import type { PageContext } from '../../lib/page/types';
 import { NEW_TESTAMENT_BOOKS, OLD_TESTAMENT_BOOKS, TOTAL_CHAPTERS } from '../../lib/bible/chapters';
 import { truncateWords } from '../../lib/bible/text';
-import { chapterStudyPath, listChapterBriefs } from '../../lib/commentary';
+import { listChapterBriefs } from '../../lib/commentary';
 import { READER_CACHE_CONTROL, setCacheControl } from '../../lib/http';
 import { localeForCode } from '../../lib/i18n/locales';
 import { hubPath, LANGUAGE_NAMES, LOCALIZED_STUDY_LANGUAGES } from '../../lib/i18n/navigation';
-import { localeReference } from '../../lib/bible/refs';
 import { hubFigures } from '../../lib/images/hubs';
 import { shareCardFromFigure } from '../../lib/images/og';
 import { listVerseBriefs } from '../../lib/verse-briefs';
@@ -25,13 +24,7 @@ export async function loadStudy(context: PageContext) {
 					lang,
 					name: LANGUAGE_NAMES[lang],
 					path: hubPath(lang, '/study'),
-					items: entries.map(({ data }) => {
-						const [book = '', chapter = '1'] = data.usfm.split('.');
-						return {
-							href: chapterStudyPath(book, chapter, locale),
-							label: localeReference(locale, data.usfm),
-						};
-					}),
+					count: entries.length,
 				};
 			}),
 		),
@@ -69,7 +62,7 @@ export async function loadStudy(context: PageContext) {
 			title: brief.data.title,
 			usfm: brief.data.usfm,
 		})),
-		translations: translations.filter(({ items }) => items.length),
+		translations: translations.filter(({ count }) => count),
 		verseExplanations,
 		title,
 		description,

@@ -6,12 +6,17 @@ import {
 	setCacheControl,
 	setPageHeaders,
 } from '../http.ts';
-import { HUB_TRANSLATION_LIMIT, HUB_TRANSLATION_SLUGS } from './translations.ts';
+import type { Locale } from '../i18n/locales.ts';
+import {
+	HUB_TRANSLATION_LIMIT,
+	HUB_TRANSLATION_SLUGS,
+	LOCALE_HUB_TRANSLATION_LIMIT,
+} from './translations.ts';
 import { chapterInRange, isCanonicalBook } from './chapters.ts';
 
 /** The existing cached Scripture reads in production; controlled reads in tests. */
 export type VerseHubSource = {
-	listVersions(): Promise<BibleVersion[]>;
+	listVersions(locale?: Locale): Promise<BibleVersion[]>;
 	versionSlug(version: BibleVersion, catalog: BibleVersion[]): string;
 	/** Fetch publisher metadata for a chosen edition before displaying its text. */
 	getVersionDetails?(version: BibleVersion): Promise<BibleVersion | null>;
@@ -78,6 +83,7 @@ export function createVerseHub(source: VerseHubSource) {
 		bookUsfm: string,
 		chapterId: string,
 		verseId: string,
+		locale?: Locale,
 	): Promise<VerseHubResult> {
 		// The curated translations share this canon's chapter counts. Reject an
 		// impossible chapter before even loading the catalog or publisher details.
@@ -91,11 +97,19 @@ export function createVerseHub(source: VerseHubSource) {
 			return result(404);
 		}
 		try {
-			const catalog = await source.listVersions();
-			const chosen = HUB_TRANSLATION_SLUGS.flatMap((slug) => {
-				const version = catalog.find((item) => source.versionSlug(item, catalog) === slug);
-				return version ? [{ version, slug }] : [];
-			}).slice(0, HUB_TRANSLATION_LIMIT);
+			const catalog = await source.listVersions(locale);
+			const chosen = locale?.prefix
+				? catalog
+						.toSorted(
+							(a, b) =>
+								Number(b.id === locale.defaultVersionId) - Number(a.id === locale.defaultVersionId),
+						)
+						.slice(0, LOCALE_HUB_TRANSLATION_LIMIT)
+						.map((version) => ({ version, slug: source.versionSlug(version, catalog) }))
+				: HUB_TRANSLATION_SLUGS.flatMap((slug) => {
+						const version = catalog.find((item) => source.versionSlug(item, catalog) === slug);
+						return version ? [{ version, slug }] : [];
+					}).slice(0, HUB_TRANSLATION_LIMIT);
 
 			// A catalogue with no selected editions says nothing about this verse.
 			if (chosen.length === 0) {

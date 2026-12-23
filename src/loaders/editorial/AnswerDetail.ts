@@ -1,19 +1,19 @@
 import type { PageContext } from '../../lib/page/types';
 import type { BiblePassage, BibleVersion } from '@youversion/platform-core';
-import { getEntry } from '../../lib/content';
+import { entryAlternates } from '../../lib/content/locales';
 import { marked } from 'marked';
-import { answerPath, answerRefs, listAnswers } from '../../lib/answers';
+import { answerPath, answerRefs, findAnswer, listAnswers } from '../../lib/answers';
+import { citationLinks } from '../../lib/bible/citations';
 import { loadPassages } from '../../lib/bible/passages';
-import { expandUsfm, formatReference } from '../../lib/bible/refs';
+import { expandUsfm } from '../../lib/bible/refs';
 import { truncateWords } from '../../lib/bible/text';
-import { chapterPath } from '../../lib/bible/urls';
 import {
 	DEGRADED_CACHE_CONTROL,
 	READER_CACHE_CONTROL,
 	setCacheControl,
 } from '../../lib/http';
 import { shareCardFromFigure } from '../../lib/images/og';
-import { listTopics } from '../../lib/topics';
+import { listTopics, topicSubject } from '../../lib/topics';
 import {
 	displayAbbreviation,
 	errorStatus,
@@ -23,13 +23,14 @@ import {
 } from '../../lib/youversion/api';
 
 export async function loadAnswerDetail(context: PageContext) {
+	const { locale } = context.locals;
 	const slug = context.params.slug;
 	if (!slug) {
 		return context.notFound();
 	}
 
-	const answer = await getEntry('answers', slug);
-	if (!answer || answer.data.draft) {
+	const answer = await findAnswer(slug, locale);
+	if (!answer) {
 		return context.notFound();
 	}
 
@@ -43,7 +44,10 @@ export async function loadAnswerDetail(context: PageContext) {
 	let upstreamStatus = 200;
 
 	try {
-		const [defaultVersion, catalog] = await Promise.all([getDefaultVersion(), listVersions()]);
+		const [defaultVersion, catalog] = await Promise.all([
+			getDefaultVersion(locale),
+			listVersions(locale),
+		]);
 		version = defaultVersion;
 		if (version) {
 			readerSlug = versionSlug(version, catalog.length ? catalog : [version]);
@@ -56,16 +60,14 @@ export async function loadAnswerDetail(context: PageContext) {
 	const degraded = upstreamStatus !== 200 || !version || failedPassages > 0;
 	setCacheControl(context.response, degraded ? DEGRADED_CACHE_CONTROL : READER_CACHE_CONTROL);
 
-	const [anchorBook, anchorChapter] = anchor.chapter.split('.');
-	const anchorReference = formatReference(anchor.passage);
-	const anchorChapterReference = formatReference(anchor.chapter);
-	const anchorChapterHref =
-		anchorBook && anchorChapter && readerSlug
-			? chapterPath(readerSlug, anchorBook, anchorChapter)
-			: '/versions';
 	const anchorVerses = expandUsfm(anchor.passage);
+	const [citations, alternates] = await Promise.all([
+		citationLinks([...answerRefs(answer), ...anchorVerses], locale, readerSlug),
+		entryAlternates('answers', answer.id, (other) => answerPath(answer.id, other)),
+	]);
+	const anchorReference = citations[anchor.passage]!.label;
 
-	const canonicalPath = answerPath(answer.id);
+	const canonicalPath = answerPath(answer.id, locale);
 	const title = answer.data.seoTitle ?? answer.data.question;
 	const headline = answer.data.question;
 	const description = truncateWords(answer.data.shortAnswer, 155);
@@ -75,14 +77,14 @@ export async function loadAnswerDetail(context: PageContext) {
 		...new Set([anchor.passage, ...views.flatMap((view) => view.verses.map((verse) => verse.usfm))]),
 	];
 
-	const allTopics = await listTopics();
+	const allTopics = await listTopics(locale);
 	const relatedTopics = answer.data.relatedTopics
 		.map((ref) => allTopics.find((item) => item.id === ref.id))
 		.filter((item): item is (typeof allTopics)[number] => Boolean(item));
 
-	const otherAnswers = (await listAnswers()).filter((item) => item.id !== answer.id);
+	const otherAnswers = (await listAnswers(locale)).filter((item) => item.id !== answer.id);
 
-	const reviewed = answer.data.reviewedAt.toLocaleDateString('en-US', {
+	const reviewed = answer.data.reviewedAt.toLocaleDateString(locale.prefix ? locale.htmlLang : 'en-US', {
 		timeZone: 'UTC',
 		year: 'numeric',
 		month: 'long',
@@ -93,6 +95,8 @@ export async function loadAnswerDetail(context: PageContext) {
 
 	return {
 		site: context.site.toString(),
+		locale,
+		alternates,
 		answer: { id: answer.id, data: answer.data },
 		anchor,
 		views,
@@ -105,19 +109,23 @@ export async function loadAnswerDetail(context: PageContext) {
 				}
 			: null,
 		versionAbbreviation,
-		readerSlug,
+		citations,
 		passages,
 		degraded,
 		anchorReference,
-		anchorChapterReference,
-		anchorChapterHref,
 		anchorVerses,
 		canonicalPath,
 		title,
 		headline,
 		description,
 		citedRefs,
-		relatedTopics: relatedTopics.map((item) => ({ id: item.id, data: { title: item.data.title } })),
+		relatedTopics: relatedTopics.map(({ id, data }) => ({
+			id,
+			data: {
+				title: data.title,
+				...(locale.prefix ? { subject: topicSubject(data, locale) } : {}),
+			},
+		})),
 		otherAnswers: otherAnswers.map((item) => ({
 			id: item.id,
 			data: { question: item.data.question },

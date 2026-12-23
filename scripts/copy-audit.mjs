@@ -34,13 +34,59 @@ const PATTERNS = {
 		['o ponto', /\bo ponto\b/giu],
 		['em dash', /—/gu],
 	],
+	fr: [
+		['plutôt que', /\bplutôt que\b/giu],
+		['ne pas … mais', /\bpas\b[^.!?\n]{0,100}\bmais\b/giu],
+		['vraiment', /\bvraiment\b/giu],
+		['en réalité', /\ben réalité\b/giu],
+		['em dash', /—/gu],
+	],
+	it: [
+		['piuttosto che', /\bpiuttosto che\b/giu],
+		['non … ma', /\bnon\b[^.!?\n]{0,100}\b(?:ma|bensì)\b/giu],
+		['davvero', /\bdavvero\b/giu],
+		['in realtà', /\bin realtà\b/giu],
+		['em dash', /—/gu],
+	],
+	ro: [
+		['mai degrabă', /\bmai degrabă\b/giu],
+		['nu … ci', /\bnu\b[^.!?\n]{0,100}\bci\b/giu],
+		['de fapt', /\bde fapt\b/giu],
+		['em dash', /—/gu],
+	],
+	id: [
+		['daripada', /\bdaripada\b/giu],
+		['bukan … melainkan/tetapi', /\bbukan\b[^.!?\n]{0,100}\b(?:melainkan|tetapi)\b/giu],
+		['sebenarnya', /\bsebenarnya\b/giu],
+		['em dash', /—/gu],
+	],
+	de: [
+		['anstatt', /\b(?:anstatt|statt)\b/giu],
+		['nicht … sondern', /\bnicht\b[^.!?\n]{0,100}\bsondern\b/giu],
+		['wirklich', /\bwirklich\b/giu],
+		['tatsächlich', /\btatsächlich\b/giu],
+		['dash', /[—–](?=\s)/gu],
+	],
+	pl: [
+		['zamiast', /\bzamiast\b/giu],
+		['nie … ale/lecz', /\bnie\b[^.!?\n]{0,100}\b(?:ale|lecz)\b/giu],
+		['naprawdę', /\bnaprawdę\b/giu],
+		['w rzeczywistości', /\bw rzeczywistości\b/giu],
+		['dash', /[—–](?=\s)/gu],
+	],
+	// Russian needs the dash for "is", so it is not a marker here. \b does not
+	// see Cyrillic letters, hence the lookarounds.
+	ru: [
+		['вместо того', /(?<!\p{L})вместо того(?!\p{L})/giu],
+		['не … а', /(?<!\p{L})не(?!\p{L})[^.!?\n]{0,100}, а(?!\p{L})/giu],
+		['на самом деле', /(?<!\p{L})на самом деле(?!\p{L})/giu],
+		['действительно', /(?<!\p{L})действительно(?!\p{L})/giu],
+	],
 };
 
 function localeFor(file) {
 	const relative = path.relative(CONTENT_ROOT, file).split(path.sep);
-	return relative.length > 2 && ['es', 'pt'].includes(relative[1])
-		? relative[1]
-		: 'en';
+	return relative.length > 2 && relative[1] in PATTERNS ? relative[1] : 'en';
 }
 
 async function markdownFiles(directory) {
@@ -56,7 +102,7 @@ async function markdownFiles(directory) {
 }
 
 function countWords(text) {
-	return text.match(/\b[\p{L}\p{N}]+\b/gu)?.length ?? 0;
+	return text.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
 }
 
 function repeatedOpenings(text) {

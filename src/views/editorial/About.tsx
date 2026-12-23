@@ -149,9 +149,9 @@ export function About(data: Awaited<ReturnType<typeof loadAbout>>): ReactElement
 				</p>
 				<p>
 					Every study carries the month it was last reviewed. That date moves when the page does.
-					Spanish and Portuguese chapter studies are currently prepared with AI-assisted drafting
-					and automated checks rather than native theological review; corrections from readers in
-					any language go straight to the same inbox below.
+					Pages in languages other than English are currently prepared with AI-assisted drafting and
+					automated checks rather than native theological review; corrections from readers in any
+					language go straight to the same inbox below.
 				</p>
 			</section>
 

@@ -1,35 +1,33 @@
 import type { ResourceHandler } from '../../../../lib/page/types';
-import {
-	isCanonicalBookSlug,
-	isNumericChapter,
-	isNumericVerse,
-	usfmFromBookSlug,
-	verseUsfm,
-} from '../../../../lib/bible/usfm';
-import { absoluteUrl, verseHubPath } from '../../../../lib/bible/urls';
+import { isCanonicalLocaleBookSlug, usfmFromLocaleBookSlug } from '../../../../lib/bible/books';
+import { hebrewChapter } from '../../../../lib/bible/psalms';
+import { isNumericChapter, isNumericVerse, verseUsfm } from '../../../../lib/bible/usfm';
+import { absoluteUrl, localeVerseHubPath } from '../../../../lib/bible/urls';
 import { MARKDOWN_CACHE_CONTROL } from '../../../../lib/http';
 import { markdownNotFound, markdownResponse, verseBriefMarkdown } from '../../../../lib/markdown';
-import { listVerseBriefs } from '../../../../lib/verse-briefs';
+import { findVerseBrief } from '../../../../lib/verse-briefs';
 
 /** `/verse/isaiah/41/10.md` — original verse explanation without licensed Scripture. */
-export const GET: ResourceHandler = async ({ params, request, site, url }) => {
+export const GET: ResourceHandler = async ({ locals, params, request, site, url }) => {
+	const { locale } = locals;
 	const { book, chapter, verse } = params;
 	if (!book || !chapter || !verse || !isNumericChapter(chapter) || !isNumericVerse(verse)) {
 		return markdownNotFound();
 	}
 
-	const bookUsfm = usfmFromBookSlug(book);
-	if (!bookUsfm) {
+	const bookUsfm = usfmFromLocaleBookSlug(locale, book);
+	const hebrew = bookUsfm ? hebrewChapter(locale, bookUsfm, chapter) : null;
+	if (!bookUsfm || hebrew === null) {
 		return markdownNotFound();
 	}
 
-	const usfm = verseUsfm(bookUsfm, chapter, verse);
-	const canonicalPath = verseHubPath(usfm);
+	const usfm = verseUsfm(bookUsfm, String(hebrew), verse);
+	const canonicalPath = localeVerseHubPath(usfm, locale);
 	if (!canonicalPath) {
 		return markdownNotFound();
 	}
 
-	if (!isCanonicalBookSlug(book, bookUsfm)) {
+	if (!isCanonicalLocaleBookSlug(locale, book, bookUsfm)) {
 		return new Response(null, {
 			status: 301,
 			headers: {
@@ -39,14 +37,14 @@ export const GET: ResourceHandler = async ({ params, request, site, url }) => {
 		});
 	}
 
-	const entry = (await listVerseBriefs()).find((item) => item.data.usfm === usfm);
+	const entry = await findVerseBrief(usfm, locale);
 	if (!entry) {
 		return markdownNotFound();
 	}
 
-	return markdownResponse(await verseBriefMarkdown(entry, site), {
+	return markdownResponse(await verseBriefMarkdown(entry, site, locale), {
 		canonical: absoluteUrl(site, canonicalPath),
-		lang: 'en',
+		lang: locale.htmlLang,
 		request,
 	});
 };

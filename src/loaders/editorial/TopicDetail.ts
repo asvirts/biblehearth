@@ -1,7 +1,8 @@
 import type { PageContext } from '../../lib/page/types';
 import type { BiblePassage, BibleVersion } from '@youversion/platform-core';
-import { getEntry } from '../../lib/content';
+import { entryAlternates } from '../../lib/content/locales';
 import { marked } from 'marked';
+import { citationLinks } from '../../lib/bible/citations';
 import { loadPassages } from '../../lib/bible/passages';
 import { truncateWords } from '../../lib/bible/text';
 import { topicStudies } from '../../lib/topics/studies';
@@ -10,8 +11,16 @@ import {
 	READER_CACHE_CONTROL,
 	setCacheControl,
 } from '../../lib/http';
+import { articleCopy } from '../../lib/i18n/copy/articles';
 import { shareCardFromFigure } from '../../lib/images/og';
-import { listTopics, topicPath, topicVerseCount, topicVerses } from '../../lib/topics';
+import {
+	findTopic,
+	listTopics,
+	topicPath,
+	topicSubject,
+	topicVerseCount,
+	topicVerses,
+} from '../../lib/topics';
 import {
 	errorStatus,
 	getDefaultVersion,
@@ -20,13 +29,14 @@ import {
 } from '../../lib/youversion/api';
 
 export async function loadTopicDetail(context: PageContext) {
+	const { locale } = context.locals;
 	const slug = context.params.slug;
 	if (!slug) {
 		return context.notFound();
 	}
 
-	const topic = await getEntry('topics', slug);
-	if (!topic || topic.data.draft) {
+	const topic = await findTopic(slug, locale);
+	if (!topic) {
 		return context.notFound();
 	}
 
@@ -39,7 +49,10 @@ export async function loadTopicDetail(context: PageContext) {
 	let upstreamStatus = 200;
 
 	try {
-		const [defaultVersion, catalog] = await Promise.all([getDefaultVersion(), listVersions()]);
+		const [defaultVersion, catalog] = await Promise.all([
+			getDefaultVersion(locale),
+			listVersions(locale),
+		]);
 		version = defaultVersion;
 		if (version) {
 			readerSlug = versionSlug(version, catalog.length ? catalog : [version]);
@@ -56,21 +69,30 @@ export async function loadTopicDetail(context: PageContext) {
 	setCacheControl(context.response, degraded ? DEGRADED_CACHE_CONTROL : READER_CACHE_CONTROL);
 
 	const verseCount = topicVerseCount(topic);
-	const canonicalPath = topicPath(topic.id);
-	const title =
-		topic.data.seoTitle ??
-		`${verseCount} Bible Verses About ${topic.data.title}, Grouped and Explained`;
-	const headline = `Bible Verses About ${topic.data.title}`;
+	const canonicalPath = topicPath(topic.id, locale);
+	const copy = articleCopy(locale.code);
+	const subject = topicSubject(topic.data, locale);
+	const heading = locale.prefix ? subject : topic.data.title;
+	const title = topic.data.seoTitle ?? copy.topic.seoTitle(verseCount, heading);
+	const headline = copy.topic.headline(heading);
 	const description = truncateWords(topic.data.shortAnswer, 155);
 
-	const allTopics = await listTopics();
+	const allTopics = await listTopics(locale);
 	const relatedTopics = topic.data.related
 		.map((ref) => allTopics.find((item) => item.id === ref.id))
 		.filter((item): item is (typeof allTopics)[number] => Boolean(item));
 
-	const relatedStudies = await topicStudies(topic);
+	const [relatedStudies, citations, alternates] = await Promise.all([
+		topicStudies(topic, locale),
+		citationLinks(
+			topicVerses(topic).map(({ usfm }) => usfm),
+			locale,
+			readerSlug,
+		),
+		entryAlternates('topics', topic.id, (other) => topicPath(topic.id, other)),
+	]);
 
-	const reviewed = topic.data.reviewedAt.toLocaleDateString('en-US', {
+	const reviewed = topic.data.reviewedAt.toLocaleDateString(locale.prefix ? locale.htmlLang : 'en-US', {
 		timeZone: 'UTC',
 		year: 'numeric',
 		month: 'long',
@@ -80,6 +102,8 @@ export async function loadTopicDetail(context: PageContext) {
 
 	return {
 		site: context.site.toString(),
+		locale,
+		alternates,
 		topic: { id: topic.id, data: topic.data },
 		version: version
 			? {
@@ -89,7 +113,8 @@ export async function loadTopicDetail(context: PageContext) {
 					title: version.title,
 				}
 			: null,
-		readerSlug,
+		citations,
+		subject,
 		passages,
 		degraded,
 		canonicalPath,

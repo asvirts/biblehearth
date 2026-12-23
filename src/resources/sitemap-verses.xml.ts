@@ -1,6 +1,7 @@
 import type { ResourceHandler } from '../lib/page/types';
+import { articleSitemapEntries } from '../lib/article-sitemap';
+import { localeVerseHubPath } from '../lib/bible/urls';
 import { urlsetXmlWithLastmod, xmlResponse } from '../lib/sitemap';
-import { verseHubPath } from '../lib/bible/urls';
 import { listVerseBriefs } from '../lib/verse-briefs';
 
 /**
@@ -9,10 +10,9 @@ import { listVerseBriefs } from '../lib/verse-briefs';
  * syndicated comparison pages do not dilute crawl budget or index quality.
  */
 export const GET: ResourceHandler = async ({ request, site }) => {
-	const briefs = await listVerseBriefs();
-	const authored = briefs.flatMap(({ data }) => {
-		const path = verseHubPath(data.usfm);
-		return path ? [{ path, lastmod: data.reviewedAt }] : [];
-	});
-	return xmlResponse(urlsetXmlWithLastmod(site, authored), request);
+	const entries = await articleSitemapEntries(
+		listVerseBriefs,
+		({ data }, locale) => localeVerseHubPath(data.usfm, locale)!,
+	);
+	return xmlResponse(urlsetXmlWithLastmod(site, entries), request);
 };
