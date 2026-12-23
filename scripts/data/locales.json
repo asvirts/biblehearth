@@ -365,10 +365,25 @@
   "endonym": "Indonesia",
   "englishName": "Indonesian",
   "versionIds": [
+   320,
    2727
   ],
-  "defaultVersionId": 2727,
-  "scope": "nt"
+  "defaultVersionId": 320,
+  "scope": "full_bible"
+ },
+ {
+  "code": "it",
+  "prefix": "it",
+  "htmlLang": "it",
+  "apiLanguageRange": "it",
+  "dir": "ltr",
+  "endonym": "italiano",
+  "englishName": "Italian",
+  "versionIds": [
+   54
+  ],
+  "defaultVersionId": 54,
+  "scope": "full_bible"
  },
  {
   "code": "ja",
@@ -505,10 +520,11 @@
   "endonym": "polski",
   "englishName": "Polish",
   "versionIds": [
-   137
+   137,
+   138
   ],
-  "defaultVersionId": 137,
-  "scope": "nt"
+  "defaultVersionId": 138,
+  "scope": "full_bible"
  },
  {
   "code": "pt",

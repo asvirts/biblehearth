@@ -1,0 +1,601 @@
+{
+	"_note": "Book names written by hand where the publisher's title is not one a reader would type or a page could print. `slug` pins the URL when it is not simply the name slugified. Read by generate-book-slugs.mjs; a row for a book the default version lacks is added to the table so its study page can exist.",
+	"fr": {
+		"ISA": {
+			"name": "Ésaïe"
+		},
+		"EZK": {
+			"name": "Ézéchiel"
+		},
+		"EPH": {
+			"name": "Éphésiens"
+		}
+	},
+	"id": {
+		"NEH": {
+			"name": "Nehemia"
+		},
+		"ZEC": {
+			"name": "Zakharia"
+		},
+		"MAL": {
+			"name": "Maleakhi"
+		},
+		"ACT": {
+			"name": "Kisah Para Rasul"
+		},
+		"JER": {
+			"name": "Yeremia"
+		}
+	},
+	"it": {
+		"GEN": {
+			"name": "Genesi"
+		},
+		"EXO": {
+			"name": "Esodo"
+		},
+		"LEV": {
+			"name": "Levitico"
+		},
+		"NUM": {
+			"name": "Numeri"
+		},
+		"DEU": {
+			"name": "Deuteronomio"
+		},
+		"JOS": {
+			"name": "Giosuè"
+		},
+		"JDG": {
+			"name": "Giudici"
+		},
+		"RUT": {
+			"name": "Rut"
+		},
+		"1SA": {
+			"name": "1 Samuele"
+		},
+		"2SA": {
+			"name": "2 Samuele"
+		},
+		"1KI": {
+			"name": "1 Re"
+		},
+		"2KI": {
+			"name": "2 Re"
+		},
+		"1CH": {
+			"name": "1 Cronache"
+		},
+		"2CH": {
+			"name": "2 Cronache"
+		},
+		"EZR": {
+			"name": "Esdra"
+		},
+		"NEH": {
+			"name": "Neemia"
+		},
+		"EST": {
+			"name": "Ester"
+		},
+		"JOB": {
+			"name": "Giobbe"
+		},
+		"PSA": {
+			"name": "Salmi",
+			"slug": "salmo"
+		},
+		"PRO": {
+			"name": "Proverbi"
+		},
+		"ECC": {
+			"name": "Ecclesiaste"
+		},
+		"SNG": {
+			"name": "Cantico dei Cantici"
+		},
+		"ISA": {
+			"name": "Isaia"
+		},
+		"JER": {
+			"name": "Geremia"
+		},
+		"LAM": {
+			"name": "Lamentazioni"
+		},
+		"EZK": {
+			"name": "Ezechiele"
+		},
+		"DAN": {
+			"name": "Daniele"
+		},
+		"HOS": {
+			"name": "Osea"
+		},
+		"JOL": {
+			"name": "Gioele"
+		},
+		"AMO": {
+			"name": "Amos"
+		},
+		"OBA": {
+			"name": "Abdia"
+		},
+		"JON": {
+			"name": "Giona"
+		},
+		"MIC": {
+			"name": "Michea"
+		},
+		"NAM": {
+			"name": "Naum"
+		},
+		"HAB": {
+			"name": "Abacuc"
+		},
+		"ZEP": {
+			"name": "Sofonia"
+		},
+		"HAG": {
+			"name": "Aggeo"
+		},
+		"ZEC": {
+			"name": "Zaccaria"
+		},
+		"MAL": {
+			"name": "Malachia"
+		},
+		"MAT": {
+			"name": "Matteo"
+		},
+		"MRK": {
+			"name": "Marco"
+		},
+		"LUK": {
+			"name": "Luca"
+		},
+		"JHN": {
+			"name": "Giovanni"
+		},
+		"ACT": {
+			"name": "Atti degli Apostoli",
+			"slug": "atti"
+		},
+		"ROM": {
+			"name": "Romani"
+		},
+		"1CO": {
+			"name": "1 Corinzi"
+		},
+		"2CO": {
+			"name": "2 Corinzi"
+		},
+		"GAL": {
+			"name": "Galati"
+		},
+		"EPH": {
+			"name": "Efesini"
+		},
+		"PHP": {
+			"name": "Filippesi"
+		},
+		"COL": {
+			"name": "Colossesi"
+		},
+		"1TH": {
+			"name": "1 Tessalonicesi"
+		},
+		"2TH": {
+			"name": "2 Tessalonicesi"
+		},
+		"1TI": {
+			"name": "1 Timoteo"
+		},
+		"2TI": {
+			"name": "2 Timoteo"
+		},
+		"TIT": {
+			"name": "Tito"
+		},
+		"PHM": {
+			"name": "Filemone"
+		},
+		"HEB": {
+			"name": "Ebrei"
+		},
+		"JAS": {
+			"name": "Giacomo"
+		},
+		"1PE": {
+			"name": "1 Pietro"
+		},
+		"2PE": {
+			"name": "2 Pietro"
+		},
+		"1JN": {
+			"name": "1 Giovanni"
+		},
+		"2JN": {
+			"name": "2 Giovanni"
+		},
+		"3JN": {
+			"name": "3 Giovanni"
+		},
+		"JUD": {
+			"name": "Giuda"
+		},
+		"REV": {
+			"name": "Apocalisse"
+		}
+	},
+	"pl": {
+		"GEN": {
+			"name": "Księga Rodzaju",
+			"slug": "rodzaju"
+		},
+		"EXO": {
+			"name": "Księga Wyjścia",
+			"slug": "wyjscia"
+		},
+		"LEV": {
+			"name": "Księga Kapłańska",
+			"slug": "kaplanska"
+		},
+		"NUM": {
+			"name": "Księga Liczb",
+			"slug": "liczb"
+		},
+		"DEU": {
+			"name": "Księga Powtórzonego Prawa",
+			"slug": "powtorzonego-prawa"
+		},
+		"JOS": {
+			"name": "Księga Jozuego",
+			"slug": "jozuego"
+		},
+		"JDG": {
+			"name": "Księga Sędziów",
+			"slug": "sedziow"
+		},
+		"RUT": {
+			"name": "Księga Rut",
+			"slug": "rut"
+		},
+		"1SA": {
+			"name": "1 Księga Samuela",
+			"slug": "1-samuela"
+		},
+		"2SA": {
+			"name": "2 Księga Samuela",
+			"slug": "2-samuela"
+		},
+		"1KI": {
+			"name": "1 Księga Królewska",
+			"slug": "1-krolewska"
+		},
+		"2KI": {
+			"name": "2 Księga Królewska",
+			"slug": "2-krolewska"
+		},
+		"1CH": {
+			"name": "1 Księga Kronik",
+			"slug": "1-kronik"
+		},
+		"2CH": {
+			"name": "2 Księga Kronik",
+			"slug": "2-kronik"
+		},
+		"EZR": {
+			"name": "Księga Ezdrasza",
+			"slug": "ezdrasza"
+		},
+		"NEH": {
+			"name": "Księga Nehemiasza",
+			"slug": "nehemiasza"
+		},
+		"EST": {
+			"name": "Księga Estery",
+			"slug": "estery"
+		},
+		"JOB": {
+			"name": "Księga Hioba",
+			"slug": "hioba"
+		},
+		"PSA": {
+			"name": "Księga Psalmów",
+			"slug": "psalm"
+		},
+		"PRO": {
+			"name": "Księga Przysłów",
+			"slug": "przyslow"
+		},
+		"ECC": {
+			"name": "Księga Kaznodziei",
+			"slug": "kaznodziei"
+		},
+		"SNG": {
+			"name": "Pieśń nad Pieśniami",
+			"slug": "piesn-nad-piesniami"
+		},
+		"ISA": {
+			"name": "Księga Izajasza",
+			"slug": "izajasza"
+		},
+		"JER": {
+			"name": "Księga Jeremiasza",
+			"slug": "jeremiasza"
+		},
+		"LAM": {
+			"name": "Lamentacje",
+			"slug": "lamentacje"
+		},
+		"EZK": {
+			"name": "Księga Ezechiela",
+			"slug": "ezechiela"
+		},
+		"DAN": {
+			"name": "Księga Daniela",
+			"slug": "daniela"
+		},
+		"HOS": {
+			"name": "Księga Ozeasza",
+			"slug": "ozeasza"
+		},
+		"JOL": {
+			"name": "Księga Joela",
+			"slug": "joela"
+		},
+		"AMO": {
+			"name": "Księga Amosa",
+			"slug": "amosa"
+		},
+		"OBA": {
+			"name": "Księga Abdiasza",
+			"slug": "abdiasza"
+		},
+		"JON": {
+			"name": "Księga Jonasza",
+			"slug": "jonasza"
+		},
+		"MIC": {
+			"name": "Księga Micheasza",
+			"slug": "micheasza"
+		},
+		"NAM": {
+			"name": "Księga Nahuma",
+			"slug": "nahuma"
+		},
+		"HAB": {
+			"name": "Księga Habakuka",
+			"slug": "habakuka"
+		},
+		"ZEP": {
+			"name": "Księga Sofoniasza",
+			"slug": "sofoniasza"
+		},
+		"HAG": {
+			"name": "Księga Aggeusza",
+			"slug": "aggeusza"
+		},
+		"ZEC": {
+			"name": "Księga Zachariasza",
+			"slug": "zachariasza"
+		},
+		"MAL": {
+			"name": "Księga Malachiasza",
+			"slug": "malachiasza"
+		},
+		"MAT": {
+			"name": "Ewangelia Mateusza",
+			"slug": "mateusza"
+		},
+		"MRK": {
+			"name": "Ewangelia Marka",
+			"slug": "marka"
+		},
+		"LUK": {
+			"name": "Ewangelia Łukasza",
+			"slug": "łukasza"
+		},
+		"JHN": {
+			"name": "Ewangelia Jana",
+			"slug": "jana"
+		},
+		"ACT": {
+			"name": "Dzieje Apostolskie",
+			"slug": "dzieje"
+		},
+		"ROM": {
+			"name": "List do Rzymian",
+			"slug": "rzymian"
+		},
+		"1CO": {
+			"name": "1 List do Koryntian",
+			"slug": "1-koryntian"
+		},
+		"2CO": {
+			"name": "2 List do Koryntian",
+			"slug": "2-koryntian"
+		},
+		"GAL": {
+			"name": "List do Galacjan",
+			"slug": "galacjan"
+		},
+		"EPH": {
+			"name": "List do Efezjan",
+			"slug": "efezjan"
+		},
+		"PHP": {
+			"name": "List do Filipian",
+			"slug": "filipian"
+		},
+		"COL": {
+			"name": "List do Kolosan",
+			"slug": "kolosan"
+		},
+		"1TH": {
+			"name": "1 List do Tesaloniczan",
+			"slug": "1-tesaloniczan"
+		},
+		"2TH": {
+			"name": "2 List do Tesaloniczan",
+			"slug": "2-tesaloniczan"
+		},
+		"1TI": {
+			"name": "1 List do Tymoteusza",
+			"slug": "1-tymoteusza"
+		},
+		"2TI": {
+			"name": "2 List do Tymoteusza",
+			"slug": "2-tymoteusza"
+		},
+		"TIT": {
+			"name": "List do Tytusa",
+			"slug": "tytusa"
+		},
+		"PHM": {
+			"name": "List do Filemona",
+			"slug": "filemona"
+		},
+		"HEB": {
+			"name": "List do Hebrajczyków",
+			"slug": "hebrajczykow"
+		},
+		"JAS": {
+			"name": "List Jakuba",
+			"slug": "jakuba"
+		},
+		"1PE": {
+			"name": "1 List Piotra",
+			"slug": "1-piotra"
+		},
+		"2PE": {
+			"name": "2 List Piotra",
+			"slug": "2-piotra"
+		},
+		"1JN": {
+			"name": "1 List Jana",
+			"slug": "1-jana"
+		},
+		"2JN": {
+			"name": "2 List Jana",
+			"slug": "2-jana"
+		},
+		"3JN": {
+			"name": "3 List Jana",
+			"slug": "3-jana"
+		},
+		"JUD": {
+			"name": "List Judy",
+			"slug": "judy"
+		},
+		"REV": {
+			"name": "Apokalipsa",
+			"slug": "apokalipsa"
+		}
+	},
+	"ru": {
+		"MAT": {
+			"name": "Евангелие от Матфея",
+			"slug": "от-матфея"
+		},
+		"MRK": {
+			"name": "Евангелие от Марка",
+			"slug": "от-марка"
+		},
+		"LUK": {
+			"name": "Евангелие от Луки",
+			"slug": "от-луки"
+		},
+		"JHN": {
+			"name": "Евангелие от Иоанна",
+			"slug": "от-иоанна"
+		},
+		"JAS": {
+			"name": "Послание Иакова",
+			"slug": "иакова"
+		},
+		"1PE": {
+			"name": "1-е послание Петра",
+			"slug": "1-петра"
+		},
+		"2PE": {
+			"name": "2-е послание Петра",
+			"slug": "2-петра"
+		},
+		"1JN": {
+			"name": "1-е послание Иоанна",
+			"slug": "1-иоанна"
+		},
+		"2JN": {
+			"name": "2-е послание Иоанна",
+			"slug": "2-иоанна"
+		},
+		"3JN": {
+			"name": "3-е послание Иоанна",
+			"slug": "3-иоанна"
+		},
+		"JUD": {
+			"name": "Послание Иуды",
+			"slug": "иуды"
+		},
+		"ROM": {
+			"name": "Послание к Римлянам",
+			"slug": "римлянам"
+		},
+		"1CO": {
+			"name": "1-е послание к Коринфянам",
+			"slug": "1-коринфянам"
+		},
+		"2CO": {
+			"name": "2-е послание к Коринфянам",
+			"slug": "2-коринфянам"
+		},
+		"GAL": {
+			"name": "Послание к Галатам",
+			"slug": "галатам"
+		},
+		"EPH": {
+			"name": "Послание к Ефесянам",
+			"slug": "ефесянам"
+		},
+		"PHP": {
+			"name": "Послание к Филиппийцам",
+			"slug": "филиппийцам"
+		},
+		"COL": {
+			"name": "Послание к Колоссянам",
+			"slug": "колоссянам"
+		},
+		"1TH": {
+			"name": "1-е послание к Фессалоникийцам",
+			"slug": "1-фессалоникийцам"
+		},
+		"2TH": {
+			"name": "2-е послание к Фессалоникийцам",
+			"slug": "2-фессалоникийцам"
+		},
+		"1TI": {
+			"name": "1-е послание к Тимофею",
+			"slug": "1-тимофею"
+		},
+		"2TI": {
+			"name": "2-е послание к Тимофею",
+			"slug": "2-тимофею"
+		},
+		"TIT": {
+			"name": "Послание к Титу",
+			"slug": "титу"
+		},
+		"PHM": {
+			"name": "Послание к Филимону",
+			"slug": "филимону"
+		},
+		"HEB": {
+			"name": "Послание к Евреям",
+			"slug": "евреям"
+		}
+	}
+}

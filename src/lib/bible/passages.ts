@@ -1,5 +1,5 @@
 import type { BiblePassage } from '@youversion/platform-core';
-import { getPassageHtml } from '../youversion/api';
+import { getExcerptHtml } from '../youversion/api';
 
 /**
  * Run tasks with a ceiling on how many are in flight.
@@ -44,7 +44,7 @@ export type LoadedPassages = {
 	/**
 	 * How many passages could not be fetched, as opposed to not existing.
 	 *
-	 * `getPassageHtml` answers null for text the upstream does not have and throws
+	 * `getExcerptHtml` answers null for text the upstream does not have and throws
 	 * when it could not ask. Both come back from here as null, so that one missing
 	 * quotation cannot take a page down, but only the second is temporary — and a
 	 * page has to know which it is looking at. Cached as though it were complete, a
@@ -66,10 +66,7 @@ export async function loadPassages(
 		async (usfm): Promise<LoadedPassage> => ({
 			usfm,
 			// A single missing passage must not take down the whole page.
-			passage: await getPassageHtml(versionId, usfm, {
-				headings: false,
-				notes: false,
-			}).catch(() => {
+			passage: await getExcerptHtml(versionId, usfm).catch(() => {
 				failed += 1;
 				return null;
 			}),

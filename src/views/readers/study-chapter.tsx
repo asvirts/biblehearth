@@ -1,5 +1,6 @@
 import { hubPath } from '../../lib/i18n/navigation';
 import { Fragment } from 'react';
+import { articleCopy } from '../../lib/i18n/copy/articles';
 import { strings } from '../../lib/i18n/strings';
 import PageLayout from '../../components/PageLayout';
 import Breadcrumbs from '../../components/Breadcrumbs';
@@ -126,6 +127,8 @@ export function renderStudyChapter(model: Model) {
 				</p>
 			) : null}
 
+			{model.textUnavailable ? <p className="muted">{t.textMissing}</p> : null}
+
 			{!chapterText && readerLinks.length ? (
 				<p className="read-in">
 					{t.readIn(reference)}{' '}
@@ -229,9 +232,13 @@ export function renderStudyChapter(model: Model) {
 
 			<ExternalStudyLinks links={externalLinks} reference={reference} />
 
-			{!locale.prefix ? (
-				<RelatedQuestions heading={`Questions about ${reference}`} answers={chapterAnswers} />
-			) : null}
+			<RelatedQuestions
+				heading={
+					locale.prefix ? articleCopy(locale.code).hubs.answers : `Questions about ${reference}`
+				}
+				answers={chapterAnswers}
+				locale={locale}
+			/>
 
 			{!brief && !locale.prefix && relatedTopics.length ? (
 				<section className="chapter-topics">

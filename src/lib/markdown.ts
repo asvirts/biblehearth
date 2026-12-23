@@ -1,17 +1,24 @@
-import { getEntries, type CollectionEntry } from './content';
+import type { CollectionEntry } from './content';
 import { answerPath, listAnswers, type Answer } from './answers';
-import { formatReference, localeChapterReference, localeReference } from './bible/refs';
+import { localeChapterReference, localeReference } from './bible/refs';
 import { truncateWords } from './bible/text';
-import { absoluteUrl, verseHubPath } from './bible/urls';
-import { chapterStudyPath, listChapterBriefs, STUDY_HUB_PATH, type ChapterBrief } from './commentary';
+import { absoluteUrl, localeVerseHubPath, verseHubPath } from './bible/urls';
+import {
+	chapterBriefIndex,
+	chapterStudyPath,
+	listChapterBriefs,
+	STUDY_HUB_PATH,
+	type ChapterBrief,
+} from './commentary';
 import { figureMarkdownCredit } from './images/types';
 import { DEFAULT_LOCALE, TRANSLATED_LOCALES, type Locale } from './i18n/locales';
+import { articleCopy } from './i18n/copy/articles';
 import { strings } from './i18n/strings';
 import { studyTopics } from './i18n/study-topics';
 import { MARKDOWN_CACHE_CONTROL, NOTFOUND_CACHE_CONTROL } from './http';
 import { ABOUT_PATH, CONTACT_PATH, EDITORIAL_EMAIL, PRIVACY_PATH, SITE_NAME } from './site';
 import { etagMatches, weakEtag } from './sitemap';
-import { listTopics, topicPath, type Topic } from './topics';
+import { listTopics, topicPath, topicSubject, type Topic } from './topics';
 import { topicStudies } from './topics/studies';
 import { listVerseBriefs } from './verse-briefs';
 import { answerFaqHeading } from './paths';
@@ -33,10 +40,33 @@ function link(label: string, href: string): string {
 	return `[${inline(label)}](${href})`;
 }
 
-function citation(usfm: string, site: URL | undefined, locale: Locale = DEFAULT_LOCALE): string {
-	const label = localeReference(locale, usfm);
-	const path = verseHubPath(usfm);
-	return path ? link(label, absoluteUrl(site, path)) : label;
+/**
+ * A citation links to where the verse can be read beside its copyright notice.
+ *
+ * In English that is always the verse page. Elsewhere it is the verse page or
+ * the chapter study in the same language when one is written, and the English
+ * verse page only where neither is. The order matters beyond language: French,
+ * German and Russian number the verses of many psalms one or two ahead of
+ * English, so an English link from those pages would open the wrong verse.
+ */
+async function citer(
+	site: URL | undefined,
+	locale: Locale,
+): Promise<(usfm: string) => string> {
+	const [verses, studies] = locale.prefix
+		? await Promise.all([listVerseBriefs(locale), chapterBriefIndex(locale)])
+		: [[], new Map<string, ChapterBrief>()];
+	const written = new Set(verses.map(({ data }) => data.usfm));
+	return (usfm) => {
+		const [book = '', chapter = ''] = usfm.split('.');
+		const path = written.has(usfm)
+			? localeVerseHubPath(usfm, locale)
+			: studies.has(`${book}.${chapter}`)
+				? chapterStudyPath(book, chapter, locale)
+				: verseHubPath(usfm);
+		const label = localeReference(locale, usfm);
+		return path ? link(label, absoluteUrl(site, path)) : label;
+	};
 }
 
 function body(entry: { body?: string | undefined }): string | null {
@@ -44,18 +74,25 @@ function body(entry: { body?: string | undefined }): string | null {
 	return text ? text : null;
 }
 
+/** Links to the topics written in this language; the rest are left out. */
 async function relatedTopicLinks(
-	refs: readonly { collection: 'topics'; id: string }[],
+	refs: readonly { id: string }[],
 	site: URL | undefined,
-	label: (title: string) => string = (title) => `Bible verses about ${title.toLowerCase()}`,
+	locale: Locale = DEFAULT_LOCALE,
 ): Promise<string[]> {
-	if (refs.length === 0) {
-		return [];
-	}
-	const topics = await getEntries([...refs]);
-	return topics
-		.filter((topic) => topic && !topic.data.draft)
-		.map((topic) => link(label(topic.data.title), absoluteUrl(site, topicPath(topic.id))));
+	const topics = new Map((await listTopics(locale)).map((topic) => [topic.id, topic]));
+	const { versesAbout } = articleCopy(locale.code);
+	return refs.flatMap(({ id }) => {
+		const topic = topics.get(id);
+		return topic
+			? [
+					link(
+						versesAbout(topicSubject(topic.data, locale)),
+						absoluteUrl(site, topicPath(id, locale)),
+					),
+				]
+			: [];
+	});
 }
 
 function bullets(items: readonly string[]): string {
@@ -100,11 +137,14 @@ export async function chapterBriefMarkdown(
 	const reference = localeChapterReference(locale, bookUsfm, chapterId);
 	const canonical = absoluteUrl(site, chapterStudyPath(bookUsfm, chapterId, locale));
 	const t = strings(locale);
+	const cite = await citer(site, locale);
 	const topics = locale.prefix
-		? studyTopics(locale.code, data.relatedTopics).map((topic) =>
-				link(topic.title, new URL(topic.href, canonical).href),
-			)
-		: await relatedTopicLinks(data.relatedTopics, site, t.relatedTopicLink);
+		? studyTopics(
+				locale.code,
+				data.relatedTopics,
+				new Set((await listTopics(locale)).map(({ id }) => id)),
+			).map((topic) => link(topic.title, new URL(topic.href, canonical).href))
+		: await relatedTopicLinks(data.relatedTopics, site);
 	const prose = body(brief);
 
 	return document([
@@ -117,7 +157,7 @@ export async function chapterBriefMarkdown(
 		...data.outline.flatMap((entry) => [
 			heading(
 				3,
-				`${citation(`${bookUsfm}.${chapterId}.${entry.verses}`, site, locale)} — ${entry.heading}`,
+				`${cite(`${bookUsfm}.${chapterId}.${entry.verses}`)} — ${entry.heading}`,
 			),
 			inline(entry.note),
 		]),
@@ -132,7 +172,7 @@ export async function chapterBriefMarkdown(
 
 		data.keyVerses.length ? heading(2, t.keyVerses(reference)) : null,
 		...data.keyVerses.flatMap((verse) => [
-			heading(3, citation(verse.usfm, site, locale)),
+			heading(3, cite(verse.usfm)),
 			inline(verse.why),
 		]),
 
@@ -151,16 +191,38 @@ export async function chapterBriefMarkdown(
 	]);
 }
 
-export async function topicMarkdown(topic: Topic, site: URL | undefined): Promise<string> {
+/** The closing credit, linked to the About page only where that page exists. */
+function credit(site: URL | undefined, locale: Locale, reviewedAt: Date): string {
+	return locale.prefix
+		? articleCopy(locale.code).provenance(
+				reviewedAt.toLocaleDateString(locale.htmlLang, {
+					timeZone: 'UTC',
+					year: 'numeric',
+					month: 'long',
+				}),
+			)
+		: `By [BibleHearth](${absoluteUrl(site, '/about')}#who-runs-this). [How we write and review our guides](${absoluteUrl(site, '/about')}#editorial-process).`;
+}
+
+export async function topicMarkdown(
+	topic: Topic,
+	site: URL | undefined,
+	locale: Locale = DEFAULT_LOCALE,
+): Promise<string> {
 	const { data } = topic;
-	const canonical = absoluteUrl(site, topicPath(topic.id));
-	const related = await relatedTopicLinks(data.related, site);
-	const studies = await topicStudies(topic);
-	const t = strings();
+	const canonical = absoluteUrl(site, topicPath(topic.id, locale));
+	const [related, studies, cite] = await Promise.all([
+		relatedTopicLinks(data.related, site, locale),
+		topicStudies(topic, locale),
+		citer(site, locale),
+	]);
+	const t = strings(locale);
+	const copy = articleCopy(locale.code);
+	const subject = topicSubject(data, locale);
 	const prose = body(topic);
 
 	return document([
-		heading(1, `Bible Verses About ${data.title}`),
+		heading(1, copy.topic.headline(locale.prefix ? subject : data.title)),
 		quote(data.shortAnswer),
 		data.figure ? figureMarkdownCredit(data.figure) : null,
 		t.markdown.scriptureNote,
@@ -169,44 +231,61 @@ export async function topicMarkdown(topic: Topic, site: URL | undefined): Promis
 			heading(2, group.heading),
 			inline(group.rationale),
 			bullets(
-				group.verses.map((verse) => `${citation(verse.usfm, site)} — ${inline(verse.gloss)}`),
+				group.verses.map((verse) => `${cite(verse.usfm)} — ${inline(verse.gloss)}`),
 			),
 		]),
 
-		data.misuse ? heading(2, 'Limits and common misreadings') : null,
+		data.misuse ? heading(2, copy.limits) : null,
 		data.misuse ? inline(data.misuse) : null,
 
-		prose ? heading(2, `Reading ${data.title.toLowerCase()} in context`) : null,
+		prose ? heading(2, copy.topic.context(subject)) : null,
 		prose ? absolutizeRelativeLinks(prose, site) : null,
 
-		data.faqs.length ? heading(2, `Common questions about ${data.title.toLowerCase()}`) : null,
+		data.faqs.length ? heading(2, copy.faqs(subject)) : null,
 		...data.faqs.flatMap((faq) => [heading(3, faq.q), inline(faq.a)]),
 
-		studies.length ? heading(2, 'Study these passages in context') : null,
-		studies.length ? 'Explore the setting and meaning of chapters cited above.' : null,
+		studies.length ? heading(2, copy.topic.studies) : null,
+		studies.length ? copy.topic.studiesIntro : null,
 		studies.length
 			? bullets(
 					studies.map((study) => `[${inline(study.title)}](${absoluteUrl(site, study.href)})`),
 				)
 			: null,
 
-		related.length ? heading(2, 'Related topics') : null,
+		related.length ? heading(2, copy.relatedTopics) : null,
 		related.length ? bullets(related) : null,
 
-		`By [BibleHearth](${absoluteUrl(site, '/about')}#who-runs-this). [How we write and review our guides](${absoluteUrl(site, '/about')}#editorial-process).`,
+		credit(site, locale, data.reviewedAt),
 		footer(canonical, data.reviewedAt, t.markdown),
 	]);
 }
 
 export { answerFaqHeading };
 
-export async function answerMarkdown(answer: Answer, site: URL | undefined): Promise<string> {
+export async function answerMarkdown(
+	answer: Answer,
+	site: URL | undefined,
+	locale: Locale = DEFAULT_LOCALE,
+): Promise<string> {
 	const { data } = answer;
-	const canonical = absoluteUrl(site, answerPath(answer.id));
-	const anchorReference = formatReference(data.anchor.passage);
+	const canonical = absoluteUrl(site, answerPath(answer.id, locale));
+	const anchorReference = localeReference(locale, data.anchor.passage);
 	const [anchorBook = '', anchorChapter = '1'] = data.anchor.chapter.split('.');
-	const topics = await relatedTopicLinks(data.relatedTopics, site);
-	const t = strings();
+	const [topics, studies, cite] = await Promise.all([
+		relatedTopicLinks(data.relatedTopics, site, locale),
+		chapterBriefIndex(locale),
+		citer(site, locale),
+	]);
+	const t = strings(locale);
+	const copy = articleCopy(locale.code);
+	// Outside English a chapter page exists only where its study is written.
+	const chapterLink =
+		!locale.prefix || studies.has(data.anchor.chapter)
+			? ` · ${link(
+					localeReference(locale, data.anchor.chapter),
+					absoluteUrl(site, chapterStudyPath(anchorBook, anchorChapter, locale)),
+				)}`
+			: '';
 	const prose = body(answer);
 
 	return document([
@@ -215,34 +294,36 @@ export async function answerMarkdown(answer: Answer, site: URL | undefined): Pro
 		data.figure ? figureMarkdownCredit(data.figure) : null,
 		t.markdown.scriptureNote,
 
-		heading(2, `The passage: ${anchorReference}`),
-		`Read it in context: ${citation(data.anchor.passage, site)} · ${link(
-			formatReference(data.anchor.chapter),
-			absoluteUrl(site, chapterStudyPath(anchorBook, anchorChapter)),
-		)}`,
+		heading(2, copy.answer.passage(anchorReference)),
+		`${copy.answer.context}: ${cite(data.anchor.passage)}${chapterLink}`,
 
 		prose ? absolutizeRelativeLinks(prose, site) : null,
 
-		heading(2, `The ${data.views.length} main readings, compared`),
+		heading(2, copy.answer.readings(data.views.length)),
 		...data.views.flatMap((view) => [
 			heading(3, view.name),
 			inline(view.claim),
-			bullets(view.verses.map((verse) => `${citation(verse.usfm, site)} — ${inline(verse.gloss)}`)),
-			`**What supports it.** ${inline(view.support)}`,
-			`**The strongest objection.** ${inline(view.objection)}`,
-			view.held ? `**Held by:** ${inline(view.held)}` : null,
+			bullets(view.verses.map((verse) => `${cite(verse.usfm)} — ${inline(verse.gloss)}`)),
+			`**${copy.answer.support}.** ${inline(view.support)}`,
+			`**${copy.answer.objection}.** ${inline(view.objection)}`,
+			view.held ? `**${copy.answer.held}** ${inline(view.held)}` : null,
 		]),
 
-		data.bottomLine ? heading(2, 'Where the evidence leaves it') : null,
+		data.bottomLine ? heading(2, copy.answer.bottomLine) : null,
 		data.bottomLine ? inline(data.bottomLine) : null,
 
-		data.caution.length ? heading(2, `Limits and common misreadings of ${anchorReference}`) : null,
+		data.caution.length ? heading(2, copy.answer.limitsOf(anchorReference)) : null,
 		...data.caution.map((paragraph) => inline(paragraph)),
 
-		data.faqs.length ? heading(2, answerFaqHeading(data)) : null,
+		data.faqs.length
+			? heading(
+					2,
+					locale.prefix ? copy.faqs(data.faqSubject ?? data.label) : answerFaqHeading(data),
+				)
+			: null,
 		...data.faqs.flatMap((faq) => [heading(3, faq.q), inline(faq.a)]),
 
-		topics.length ? heading(2, 'Related topics') : null,
+		topics.length ? heading(2, copy.relatedTopics) : null,
 		topics.length ? bullets(topics) : null,
 
 		footer(canonical, data.reviewedAt, t.markdown),
@@ -255,12 +336,14 @@ export type VerseBriefEntry = CollectionEntry<'verses'>;
 export async function verseBriefMarkdown(
 	entry: VerseBriefEntry,
 	site: URL | undefined,
+	locale: Locale = DEFAULT_LOCALE,
 ): Promise<string> {
 	const { data } = entry;
-	const canonicalPath = verseHubPath(data.usfm) ?? '/';
+	const canonicalPath = localeVerseHubPath(data.usfm, locale) ?? '/';
 	const canonical = absoluteUrl(site, canonicalPath);
-	const reference = formatReference(data.usfm);
-	const t = strings();
+	const reference = localeReference(locale, data.usfm);
+	const t = strings(locale);
+	const copy = articleCopy(locale.code);
 	const prose = body(entry);
 
 	return document([
@@ -268,15 +351,15 @@ export async function verseBriefMarkdown(
 		quote(data.summary),
 		t.markdown.scriptureNote,
 
-		`Compare translations on the canonical page: ${link(reference, canonical)}`,
+		`${copy.verse.canonical}: ${link(reference, canonical)}`,
 
-		prose ? heading(2, 'Meaning and context') : null,
+		prose ? heading(2, copy.verse.meaning) : null,
 		prose ? absolutizeRelativeLinks(prose, site) : null,
 
-		data.faqs.length ? heading(2, `Common questions about ${reference}`) : null,
+		data.faqs.length ? heading(2, copy.faqs(reference)) : null,
 		...data.faqs.flatMap((faq) => [heading(3, faq.q), inline(faq.a)]),
 
-		data.sources.length ? heading(2, 'Sources and further reading') : null,
+		data.sources.length ? heading(2, copy.verse.sources) : null,
 		data.sources.length
 			? bullets(data.sources.map((source) => link(source.title, source.url)))
 			: null,

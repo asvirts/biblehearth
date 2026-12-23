@@ -1,6 +1,8 @@
 import { answerRefs } from './paths';
 export { answerPath, answerRefs } from './paths';
-import { getCollection, type CollectionEntry } from '../content';
+import type { CollectionEntry } from '../content';
+import { localizedEntries } from '../content/locales';
+import type { Locale } from '../i18n/locales';
 import { referenceIndex } from '../bible/refs';
 
 export type Answer = CollectionEntry<'answers'>;
@@ -11,10 +13,14 @@ export type AnswerRef = {
 	question: string;
 };
 
-/** Published answers, newest first. Drafts are excluded from every surface. */
-export async function listAnswers(): Promise<Answer[]> {
-	const answers = await getCollection('answers', ({ data }) => !data.draft);
+/** One language's published answers, newest first. Drafts are excluded from every surface. */
+export async function listAnswers(locale?: Locale): Promise<Answer[]> {
+	const answers = await localizedEntries('answers', locale);
 	return answers.sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime());
+}
+
+export async function findAnswer(slug: string, locale?: Locale): Promise<Answer | undefined> {
+	return (await listAnswers(locale)).find((answer) => answer.id === slug);
 }
 
 /**
@@ -27,11 +33,11 @@ export async function listAnswers(): Promise<Answer[]> {
  */
 
 /** Reverse index: which answers discuss a given verse or chapter. */
-export async function verseAnswerIndex(): Promise<{
+export async function verseAnswerIndex(locale?: Locale): Promise<{
 	byVerse: Map<string, AnswerRef[]>;
 	byChapter: Map<string, AnswerRef[]>;
 }> {
-	const answers = await listAnswers();
+	const answers = await listAnswers(locale);
 	return referenceIndex(
 		answers.map((answer) => ({
 			ref: {

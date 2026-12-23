@@ -118,24 +118,18 @@ export function Study(data: Awaited<ReturnType<typeof loadStudy>>): ReactElement
 			{translations.length ? (
 				<section>
 					<h2>Chapter studies in other languages</h2>
-					{translations.map(({ lang, name, path, items }) => (
-						<div key={lang} lang={lang}>
-							<h3>
-								<a href={path} hrefLang={lang}>
+					<ul className="topic-links">
+						{translations.map(({ lang, name, path, count }) => (
+							<li key={lang}>
+								<a href={path} lang={lang} hrefLang={lang}>
 									{name}
-								</a>
-							</h3>
-							<ul className="topic-links">
-								{items.map(({ href, label }) => (
-									<li key={href}>
-										<a href={href} hrefLang={lang}>
-											{label}
-										</a>
-									</li>
-								))}
-							</ul>
-						</div>
-					))}
+								</a>{' '}
+								<span className="muted">
+									({count} {count === 1 ? 'chapter' : 'chapters'})
+								</span>
+							</li>
+						))}
+					</ul>
 				</section>
 			) : null}
 

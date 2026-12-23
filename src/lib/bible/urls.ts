@@ -16,6 +16,17 @@ export {
 	versionPath,
 } from '../urls';
 
+/** A verse page in one language: `/verse/john/3/16`, `/es/verse/juan/3/16`. */
+export function localeVerseHubPath(usfm: string, locale: Locale = DEFAULT_LOCALE): string | null {
+	const [book, chapter, verse] = usfm.split('.');
+	const first = verse?.split('-')[0];
+	if (!book || !chapter || !first) {
+		return null;
+	}
+	const number = displayChapterNumber(locale, book, chapter);
+	return localePath(locale, `/verse/${bookSlug(locale, book)}/${number}/${first}`);
+}
+
 export function bookPath(
 	versionSlug: string,
 	bookUsfm: string,

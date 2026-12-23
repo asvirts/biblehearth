@@ -6,9 +6,10 @@ import Passage from '../../components/Passage';
 import CopyrightNotice from '../../components/CopyrightNotice';
 import StatusMessage from '../../components/StatusMessage';
 import { topicPath, topicVerses } from '../../lib/paths';
-import { formatReference } from '../../lib/bible/refs-core';
-import { bookSlugFromUsfm } from '../../lib/bible/usfm';
-import { absoluteUrl, englishChapterPath as chapterPath } from '../../lib/urls';
+import { absoluteUrl } from '../../lib/urls';
+import { articleCopy } from '../../lib/i18n/copy/articles';
+import { hubPath } from '../../lib/i18n/navigation';
+import { strings } from '../../lib/i18n/strings';
 import { breadcrumbJsonLd, articleJsonLd, faqJsonLd, itemListJsonLd } from '../../lib/seo';
 import { articleShareFields } from '../../lib/images/og';
 import type { EditorialFigure } from '../../lib/images/types';
@@ -17,9 +18,12 @@ import type { loadTopicDetail } from '../../loaders/editorial/TopicDetail';
 export function TopicDetail(data: Awaited<ReturnType<typeof loadTopicDetail>>): ReactElement {
 	const {
 		site,
+		locale,
+		alternates,
 		topic,
+		subject,
 		version,
-		readerSlug,
+		citations,
 		passages,
 		degraded,
 		canonicalPath,
@@ -33,22 +37,15 @@ export function TopicDetail(data: Awaited<ReturnType<typeof loadTopicDetail>>): 
 		bodyHtml,
 	} = data;
 	const context = { site: new URL(site) };
-	function readerHref(usfm: string): string {
-		const [book, chapter, verse] = usfm.split('.');
-		if (!book || !chapter) return '/versions';
-		if (verse && !verse.includes('-'))
-			return `/verse/${bookSlugFromUsfm(book)}/${chapter}/${verse}`;
-		return readerSlug ? chapterPath(readerSlug, book, chapter) : '/versions';
-	}
-	const reference = formatReference;
-	const listItems = topicVerses(topic)
-		.map((verse) => {
-			const href = readerHref(verse.usfm);
-			return href === '/versions'
-				? null
-				: { name: reference(verse.usfm), url: absoluteUrl(context.site, href) };
-		})
-		.filter((item): item is { name: string; url: string } => item !== null);
+	const copy = articleCopy(locale.code);
+	const t = strings(locale);
+	const home = hubPath(locale.code);
+	const hub = hubPath(locale.code, '/topics');
+	const versionsHref = hubPath(locale.code, '/versions');
+	const listItems = topicVerses(topic).flatMap(({ usfm }) => {
+		const { label, href } = citations[usfm]!;
+		return href === versionsHref ? [] : [{ name: label, url: absoluteUrl(context.site, href) }];
+	});
 	return (
 		<PageLayout
 			title={title}
@@ -56,6 +53,9 @@ export function TopicDetail(data: Awaited<ReturnType<typeof loadTopicDetail>>): 
 			canonicalPath={canonicalPath}
 			activeNav="topics"
 			markdown
+			lang={locale.htmlLang}
+			dir={locale.dir}
+			alternates={alternates}
 			image={share?.image}
 			imageWidth={share?.imageWidth}
 			imageHeight={share?.imageHeight}
@@ -65,8 +65,8 @@ export function TopicDetail(data: Awaited<ReturnType<typeof loadTopicDetail>>): 
 			modifiedTime={topic.data.reviewedAt}
 			jsonLd={[
 				breadcrumbJsonLd(context.site, [
-					{ name: 'BibleHearth', path: '/' },
-					{ name: 'Topics', path: '/topics' },
+					{ name: 'BibleHearth', path: home },
+					{ name: t.nav.topics, path: hub },
 					{ name: topic.data.title, path: canonicalPath },
 				]),
 				articleJsonLd({
@@ -74,7 +74,7 @@ export function TopicDetail(data: Awaited<ReturnType<typeof loadTopicDetail>>): 
 					path: canonicalPath,
 					headline,
 					description,
-					inLanguage: 'en',
+					inLanguage: locale.htmlLang,
 					datePublished: topic.data.publishedAt,
 					dateModified: topic.data.reviewedAt,
 					about: topic.data.entity,
@@ -83,7 +83,7 @@ export function TopicDetail(data: Awaited<ReturnType<typeof loadTopicDetail>>): 
 				...(listItems.length
 					? [
 							itemListJsonLd({
-								name: `Bible verses about ${topic.data.title.toLowerCase()}`,
+								name: copy.versesAbout(subject),
 								items: listItems,
 							}),
 						]
@@ -92,9 +92,10 @@ export function TopicDetail(data: Awaited<ReturnType<typeof loadTopicDetail>>): 
 			]}
 		>
 			<Breadcrumbs
+				label={t.nav.breadcrumb}
 				items={[
-					{ label: 'Home', href: '/' },
-					{ label: 'Topics', href: '/topics' },
+					{ label: t.home, href: home },
+					{ label: t.nav.topics, href: hub },
 					{ label: topic.data.title },
 				]}
 			/>
@@ -109,8 +110,8 @@ export function TopicDetail(data: Awaited<ReturnType<typeof loadTopicDetail>>): 
 			{degraded ? (
 				<StatusMessage
 					variant="notice"
-					title="Scripture is temporarily unavailable"
-					message="The verses for this topic could not be loaded. The explanations below are still available."
+					title={copy.scriptureUnavailable}
+					message={copy.topic.unavailable}
 				/>
 			) : null}
 
@@ -123,7 +124,7 @@ export function TopicDetail(data: Awaited<ReturnType<typeof loadTopicDetail>>): 
 						return (
 							<article className="verse-card" key={verse.usfm}>
 								<h3>
-									<a href={readerHref(verse.usfm)}>{reference(verse.usfm)}</a>
+									<a href={citations[verse.usfm]!.href}>{citations[verse.usfm]!.label}</a>
 								</h3>
 								{passage ? <Passage html={passage.content} /> : null}
 								<p className="gloss">{verse.gloss}</p>
@@ -135,21 +136,21 @@ export function TopicDetail(data: Awaited<ReturnType<typeof loadTopicDetail>>): 
 
 			{topic.data.misuse ? (
 				<section className="topic-misuse">
-					<h2>Limits and common misreadings</h2>
+					<h2>{copy.limits}</h2>
 					<p>{topic.data.misuse}</p>
 				</section>
 			) : null}
 
 			{bodyHtml.trim() ? (
 				<section className="topic-notes">
-					<h2>Reading {topic.data.title.toLowerCase()} in context</h2>
+					<h2>{copy.topic.context(subject)}</h2>
 					<div dangerouslySetInnerHTML={{ __html: bodyHtml }} />
 				</section>
 			) : null}
 
 			{topic.data.faqs.length ? (
 				<section className="topic-faq">
-					<h2>Common questions about {topic.data.title.toLowerCase()}</h2>
+					<h2>{copy.faqs(subject)}</h2>
 					{topic.data.faqs.map((faq) => (
 						<div className="faq-item" key={faq.q}>
 							<h3>{faq.q}</h3>
@@ -161,12 +162,12 @@ export function TopicDetail(data: Awaited<ReturnType<typeof loadTopicDetail>>): 
 
 			{relatedStudies.length ? (
 				<section>
-					<h2>Study these passages in context</h2>
-					<p>Explore the setting and meaning of chapters cited above.</p>
+					<h2>{copy.topic.studies}</h2>
+					<p>{copy.topic.studiesIntro}</p>
 					<div className="version-grid">
 						{relatedStudies.map((study) => (
 							<a className="tile" href={study.href} key={study.href}>
-								<span className="tile-kicker">Chapter study</span>
+								<span className="tile-kicker">{copy.topic.studyKicker}</span>
 								{study.title}
 							</a>
 						))}
@@ -176,11 +177,11 @@ export function TopicDetail(data: Awaited<ReturnType<typeof loadTopicDetail>>): 
 
 			{relatedTopics.length ? (
 				<section>
-					<h2>Related topics</h2>
+					<h2>{copy.relatedTopics}</h2>
 					<div className="version-grid">
 						{relatedTopics.map((item) => (
-							<a className="tile" href={topicPath(item.id)} key={item.id}>
-								<span className="tile-kicker">Topic</span>
+							<a className="tile" href={topicPath(item.id, locale)} key={item.id}>
+								<span className="tile-kicker">{copy.topicKicker}</span>
 								{item.data.title}
 							</a>
 						))}
@@ -189,15 +190,22 @@ export function TopicDetail(data: Awaited<ReturnType<typeof loadTopicDetail>>): 
 			) : null}
 
 			<aside className="topic-provenance">
-				<p className="muted">
-					By <a href="/about#who-runs-this">BibleHearth</a>.{' '}
-					<a href="/about#editorial-process">How we write and review our guides</a>.
-				</p>
-				<p className="muted">
-					Verse selection and explanations reviewed {reviewed}. Sources consulted include Nave's
-					Topical Bible (1897) and Torrey's New Topical Textbook (1897), both public domain.
-				</p>
-				{version ? <CopyrightNotice version={version} /> : null}
+				{locale.prefix ? (
+					<p className="muted">
+						{copy.provenance(reviewed)} {copy.topic.sources}
+					</p>
+				) : (
+					<>
+						<p className="muted">
+							By <a href="/about#who-runs-this">BibleHearth</a>.{' '}
+							<a href="/about#editorial-process">How we write and review our guides</a>.
+						</p>
+						<p className="muted">
+							Verse selection and explanations reviewed {reviewed}. {copy.topic.sources}
+						</p>
+					</>
+				)}
+				{version ? <CopyrightNotice lang={locale.code} version={version} /> : null}
 			</aside>
 		</PageLayout>
 	);

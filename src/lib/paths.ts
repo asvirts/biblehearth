@@ -2,7 +2,7 @@
 import { bookSlugFromUsfm } from './bible/usfm';
 
 export { answerPath, answerRefs } from './answers/paths';
-export { topicPath, topicVerses, topicVerseCount } from './topics/paths';
+export { topicPath, topicSubject, topicVerses, topicVerseCount } from './topics/paths';
 
 export const STUDY_HUB_PATH = '/study';
 

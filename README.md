@@ -60,9 +60,15 @@ Listing and toolbar models include only the fields their UI uses.
 
 - Studies live at `/{book}/{chapter}`; book hubs at `/{book}`; the hub at `/study`.
 - Topics and answers retain `/topics/{slug}` and `/answers/{slug}`.
-- Portuguese and Spanish start at `/pt` and `/es`. Under each prefix, `/study`
-  lists published studies, `/topics` groups them by subject, `/answers` links to
-  their individual questions, and `/versions` lists the available translations.
+- Nine languages have studies of their own: `/es`, `/pt`, `/fr`, `/ru`, `/ro`,
+  `/id`, `/it`, `/de` and `/pl`. Under each prefix, `/study` lists published
+  studies, `/topics` groups them by subject, `/answers` links to their individual
+  questions, and `/versions` lists the available translations.
+- Spanish and Portuguese also have topic, answer and verse pages, at
+  `/es/topics/{slug}`, `/es/answers/{slug}` and `/es/verse/{book}/{chapter}/{verse}`.
+- A file's folder is its language: `src/content/topics/es/anxiety.md` is the
+  Spanish version of `src/content/topics/anxiety.md`. File names and
+  cross-references keep the English slug. See [docs/languages.md](docs/languages.md).
 - Bible readers retain `/bible/{version}/{book}/{chapter}` and verse URLs.
 - Localized book names, locale prefixes, Psalm numbering, and RTL direction
   remain driven by the existing generated registry.

@@ -1,0 +1,6 @@
+{
+	"_note": "Versions carried in addition to Biblica's, for languages where Biblica publishes no whole Bible on this app key. Merged into biblica-versions.json by generate-locales.mjs. `default` pins the version a locale reads in.",
+	"ita": { "iso1": "it", "name": "Italian", "versionIds": [54], "default": 54 },
+	"ind": { "iso1": "id", "name": "Indonesian", "versionIds": [320], "default": 320 },
+	"pol": { "iso1": "pl", "name": "Polish", "versionIds": [138], "default": 138 }
+}

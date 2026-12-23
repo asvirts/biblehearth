@@ -20,9 +20,14 @@ import {
 	verseUsfm,
 } from '../bible/usfm';
 import { isExcludedVersion } from '../bible/catalog';
+import {
+	hasSeptuagintPsalms,
+	hebrewPsalmChapters,
+	upstreamReferences,
+} from '../bible/psalm-versions';
 import { DEFAULT_LOCALE, type Locale } from '../i18n/locales';
 import { sanitizePassageHtml } from '../bible/sanitize';
-import { lastVerseId, sliceVerse } from '../bible/verses';
+import { lastVerseId, sliceVerse, sliceVerses } from '../bible/verses';
 import { isTripped, trip } from '../cache/breaker';
 import { limitUpstream, UpstreamBusyError } from '../cache/limiter';
 import { loadCached, peekCached } from '../cache/store';
@@ -440,9 +445,23 @@ export function chapterIndexKey(versionId: number): string {
 }
 
 export async function getBibleIndex(versionId: number): Promise<IndexedBible> {
-	return loadCached(chapterIndexKey(versionId), INDEX_CACHE_MS, STALE_GRACE_MS, async () =>
-		narrowIndex(await withPlatform(() => getBibleClient().getIndex(versionId))),
+	const index = await loadCached(
+		chapterIndexKey(versionId),
+		INDEX_CACHE_MS,
+		STALE_GRACE_MS,
+		async () => narrowIndex(await withPlatform(() => getBibleClient().getIndex(versionId))),
 	);
+	if (!hasSeptuagintPsalms(versionId)) {
+		return index;
+	}
+	// Renumbered on read, so the cached entry stays what the upstream said.
+	return {
+		books: index.books.map((book) =>
+			book.id === 'PSA'
+				? { ...book, chapters: hebrewPsalmChapters(versionId, book.chapters) }
+				: book,
+		),
+	};
 }
 
 /**
@@ -511,7 +530,68 @@ export function adjacentReadableChapter(
 	return null;
 }
 
+/** A passage by this site's reference, whichever way its version numbers the Psalms. */
 export async function getPassageHtml(
+	versionId: number,
+	usfm: string,
+	options: { headings?: boolean; notes?: boolean } = {},
+): Promise<BiblePassage | null> {
+	const parts = await Promise.all(
+		upstreamReferences(versionId, usfm).map((ref) => fetchPassageHtml(versionId, ref, options)),
+	);
+	const [first] = parts;
+	if (!first || parts.some((part) => !part)) {
+		return null;
+	}
+	return parts.length === 1
+		? first
+		: { ...first, content: parts.map((part) => part!.content).join('\n') };
+}
+
+/**
+ * A quotation: a verse or a range of verses, without headings or footnotes.
+ *
+ * Cut from the chapter's cache entry for the reasons `getVerseHtml` gives, and
+ * because the upstream runs words together when it is asked for verses alone;
+ * see `sliceVerses`. A study page has the chapter already, so its key verses
+ * cost no request. Anything the chapter cannot answer is fetched directly.
+ */
+export async function getExcerptHtml(
+	versionId: number,
+	usfm: string,
+): Promise<BiblePassage | null> {
+	const direct = () => getPassageHtml(versionId, usfm, { headings: false, notes: false });
+	const pieces: BiblePassage[] = [];
+
+	for (const upstream of upstreamReferences(versionId, usfm)) {
+		const match = /^([A-Z0-9]{3})\.(\d+)\.(\d+)(?:-(\d+))?$/.exec(upstream);
+		if (!match) {
+			return direct();
+		}
+		const [, book = '', chapterId = '', first = '', last = first] = match;
+		const chapter = await fetchPassageHtml(versionId, chapterUsfm(book, chapterId), {
+			headings: true,
+			notes: true,
+		});
+		if (!chapter) {
+			return null;
+		}
+		const content = sliceVerses(chapter.content, first, last);
+		if (!content) {
+			return direct();
+		}
+		const verses = first === last ? first : `${first}-${last}`;
+		pieces.push({ ...chapter, id: usfm, content, reference: `${chapter.reference}:${verses}` });
+	}
+
+	const [piece] = pieces;
+	return piece
+		? { ...piece, content: pieces.map(({ content }) => content).join('\n') }
+		: null;
+}
+
+/** `usfm` here is the upstream's own reference, which is what the cache is keyed by. */
+async function fetchPassageHtml(
 	versionId: number,
 	usfm: string,
 	options: { headings?: boolean; notes?: boolean } = {},
@@ -574,14 +654,16 @@ export async function getVerseHtml(
 	verseId: string,
 ): Promise<BiblePassage | null> {
 	const usfm = verseUsfm(bookUsfm, chapterId, verseId);
+	const [upstream = usfm] = upstreamReferences(versionId, usfm);
+	const [, upstreamChapter = chapterId, upstreamVerse = verseId] = upstream.split('.');
 
-	const chapter = await getPassageHtml(versionId, chapterUsfm(bookUsfm, chapterId), {
+	const chapter = await fetchPassageHtml(versionId, chapterUsfm(bookUsfm, upstreamChapter), {
 		headings: true,
 		notes: true,
 	});
 
 	if (chapter?.content) {
-		const content = sliceVerse(chapter.content, verseId);
+		const content = sliceVerse(chapter.content, upstreamVerse);
 		if (content) {
 			return {
 				...chapter,
@@ -589,7 +671,7 @@ export async function getVerseHtml(
 				content,
 				// "Psalms 23" is what the chapter reports; the verse is what we asked
 				// for. Matches the reference the upstream returns for it directly.
-				reference: `${chapter.reference}:${verseId}`,
+				reference: `${chapter.reference}:${upstreamVerse}`,
 			};
 		}
 
@@ -598,12 +680,12 @@ export async function getVerseHtml(
 		// never there — and a crawler following next-verse links generates one of
 		// these for every chapter in the Bible.
 		const last = lastVerseId(chapter.content);
-		if (last && Number(verseId) > Number(last)) {
+		if (last && Number(upstreamVerse) > Number(last)) {
 			return null;
 		}
 	}
 
-	return getPassageHtml(versionId, usfm, { headings: false, notes: true });
+	return fetchPassageHtml(versionId, upstream, { headings: false, notes: true });
 }
 
 export async function getPassageText(

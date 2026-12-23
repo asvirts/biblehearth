@@ -14,7 +14,7 @@ import type { Locale } from '../i18n/locales';
  * answering a query nobody asked:
  *
  * - «псалом 90» — 78K/month in Russian — is "Живый в помощи Вышнего", the
- *   protection psalm. That is `PSA.91`. Our `PSA.90` opens "Господи, Ты нам был
+ *   protection psalm. That is `PSA.91`. The one we call `PSA.90` opens "Господи, Ты нам был
  *   приютом", which is about the brevity of human life and is not what anyone
  *   searching that phrase wants.
  * - „psalmul 50" — 40K/month in Romanian — is the Miserere. That is `PSA.51`.
@@ -37,12 +37,11 @@ export type PsalmNumbering = 'hebrew' | 'septuagint';
  * Locales whose readers number the Psalms from the Septuagint.
  *
  * Keyed by what the *audience* uses, which is deliberately not the same
- * question as what the version we serve uses — and the two disagree for every
- * locale in this list. Russian readers know the Synodal Bible, which is
- * Septuagint-numbered; the Russian version on this app key is Biblica's, which
- * is Hebrew-numbered. So the mismatch is not a bug in one of them, it is a
- * standing fact about the locale, and the site has to hold both numbers at once
- * rather than pick a side.
+ * question as what the version we serve uses. Romanian and Serbian readers use
+ * Greek numbers while the versions on this app key are Hebrew-numbered; the
+ * Russian versions really are Greek-numbered. This table is about URLs and
+ * headings only. `psalm-versions.ts` holds the other half: which versions need
+ * their own chapter numbers translated before a passage is fetched.
  *
  * Conservative on purpose. A locale goes in here only where the dominant Bible
  * in the language is Septuagint-numbered and the search data shows readers

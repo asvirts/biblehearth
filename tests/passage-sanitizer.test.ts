@@ -69,3 +69,14 @@ test('Scripture verse markers, footnotes and safe links survive sanitization', (
 	assert.match(output, /https:\/\/example.invalid\/\?a=1&amp;b=2/);
 	assertInert(output);
 });
+
+test('character references from the publisher are not escaped a second time', () => {
+	const output = sanitizePassageHtml(
+		'<p>all&#39;ombra dell&#x27;Onnipotente &amp; pace, R&S &copy</p><p>&lt;b&gt;</p>',
+	);
+	assert.equal(
+		output,
+		'<p>all&#39;ombra dell&#x27;Onnipotente &amp; pace, R&amp;S &amp;copy</p><p>&lt;b&gt;</p>',
+	);
+	assertInert(output);
+});

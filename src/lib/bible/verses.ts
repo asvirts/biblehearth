@@ -37,6 +37,9 @@ const VERSE_MARKER_CLASS = 'yv-v';
  */
 const HEADING_CLASS = 'yv-h';
 
+/** The class on a translator's footnote or cross-reference: `yv-n f`, `yv-n x`. */
+const NOTE_CLASS = 'yv-n';
+
 type Block = {
 	/** The block's own open tag, verbatim, so a slice can be rewrapped in it. */
 	open: string;
@@ -158,19 +161,73 @@ function isHeading(block: Block): boolean {
  * indentation the translation asked for survive the cut.
  */
 export function sliceVerse(chapterHtml: string, verseId: string): string | null {
+	return cutVerses(chapterHtml, verseId, verseId);
+}
+
+/**
+ * A quotation of one or more verses, without the chapter's footnotes.
+ *
+ * Asked for a few verses, the upstream drops the space after some marked words:
+ * Hoffnung für alle's Psalm 103:22 arrives as `<span class="nd">Herrn</span>loben`.
+ * Its whole chapters keep the space. It cannot be put back by rule, because
+ * Diodati marks parts of words: `<span class="add">quella de</span>gli`.
+ */
+export function sliceVerses(
+	chapterHtml: string,
+	firstVerse: string,
+	lastVerse: string,
+): string | null {
+	const cut = cutVerses(chapterHtml, firstVerse, lastVerse);
+	return cut === null ? null : dropNotes(cut);
+}
+
+/** Footnotes nest spans of their own, so the matching close tag has to be counted. */
+function dropNotes(html: string): string | null {
+	let output = '';
+	let from = 0;
+	let depth = 0;
+
+	for (const match of html.matchAll(TAG)) {
+		if (match[1]?.toLowerCase() !== 'span' || match[3] === '/') {
+			continue;
+		}
+		const closing = match[0].startsWith('</');
+		if (depth > 0) {
+			depth += closing ? -1 : 1;
+			if (depth === 0) {
+				from = match.index + match[0].length;
+			}
+		} else if (
+			!closing &&
+			CLASS_ATTR.exec(match[2] ?? '')?.[1]?.split(/\s+/).includes(NOTE_CLASS)
+		) {
+			output += html.slice(from, match.index);
+			depth = 1;
+		}
+	}
+
+	return depth === 0 ? output + html.slice(from) : null;
+}
+
+function cutVerses(
+	chapterHtml: string,
+	firstVerse: string,
+	lastVerse: string,
+): string | null {
 	const parsed = parseChapter(chapterHtml);
 	if (!parsed) {
 		return null;
 	}
 
 	const { blocks, markers } = parsed;
-	const index = markers.findIndex((marker) => marker.verse === verseId);
-	if (index === -1) {
+	const index = markers.findIndex((marker) => marker.verse === firstVerse);
+	const lastIndex = markers.findIndex((marker) => marker.verse === lastVerse);
+	if (index === -1 || lastIndex < index) {
 		return null;
 	}
 
 	const start = markers[index];
-	const next = markers[index + 1];
+	const next = markers[lastIndex + 1];
 	if (!start) {
 		return null;
 	}

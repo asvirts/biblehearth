@@ -20,7 +20,7 @@ import {
 } from '../../lib/youversion/api';
 import type { PageContext } from '../../lib/page/types';
 import { isRouteControl } from '../../lib/page/navigation';
-import { projectBookLabel } from './index-projection';
+import { projectBookLabel, readerBookTitle } from './index-projection';
 
 /** Loads the VersionVerse view once on the server. */
 export async function loadVersionVerse(context: PageContext) {
@@ -98,7 +98,7 @@ export async function loadVersionVerse(context: PageContext) {
 	setPageHeaders(context.response, status, READER_CACHE_CONTROL);
 
 	const heading =
-		passage?.reference || (book ? `${book.title} ${requestedChapter}:${verseId}` : 'Verse');
+		passage?.reference || (book ? `${readerBookTitle(locale, book)} ${requestedChapter}:${verseId}` : 'Verse');
 	const abbreviation = version ? displayAbbreviation(version) : '';
 	const verseText = passage ? scriptureToPlainText(passage.content) : '';
 	const title = verseText
@@ -135,7 +135,7 @@ export async function loadVersionVerse(context: PageContext) {
 		chapterHref,
 		canonicalPath,
 		compareHref,
-		book: book ? projectBookLabel(book) : null,
+		book: book ? projectBookLabel(book, locale) : null,
 		passage,
 		status,
 		heading,

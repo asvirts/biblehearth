@@ -1,6 +1,7 @@
 import { copyFile, mkdir, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { getCollection, getEntries, type CollectionReference } from '../src/lib/content';
+import { ARTICLE_LOCALES } from '../src/lib/i18n/article-locales';
 import { listVerseBriefs } from '../src/lib/verse-briefs';
 
 /** Validate content before a Next.js build and make local figure assets public. */
@@ -44,7 +45,10 @@ async function main() {
 		getCollection('topics'),
 		getCollection('answers'),
 		getCollection('chapters'),
-		listVerseBriefs(),
+		// Per language: this helper also checks each filename against its reference.
+		Promise.all(ARTICLE_LOCALES.map((locale) => listVerseBriefs(locale))).then((lists) =>
+			lists.flat(),
+		),
 	]);
 	const rawMarkdownHits: string[] = [];
 	const duplicateSameAs: string[] = [];

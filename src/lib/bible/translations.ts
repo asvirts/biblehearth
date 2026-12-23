@@ -26,3 +26,9 @@ export const HUB_TRANSLATION_SLUGS: readonly string[] = [
 
 /** Cap on how many actually render, in case the list grows. */
 export const HUB_TRANSLATION_LIMIT = 10;
+
+/**
+ * Other languages have no curated list: their catalogs are already short, so a
+ * verse page shows the default translation and the next few in catalog order.
+ */
+export const LOCALE_HUB_TRANSLATION_LIMIT = 4;

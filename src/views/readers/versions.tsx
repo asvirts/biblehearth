@@ -2,7 +2,7 @@ import PageLayout from '../../components/PageLayout';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import StatusMessage from '../../components/StatusMessage';
 import { absoluteUrl } from '../../lib/urls';
-import { hasLocalizedHubs, hubPath } from '../../lib/i18n/navigation';
+import { hubPath } from '../../lib/i18n/navigation';
 import { strings } from '../../lib/i18n/strings';
 import { breadcrumbJsonLd, collectionPageJsonLd, itemListJsonLd } from '../../lib/seo';
 import type { loadVersions } from '../../loaders/readers/versions';
@@ -13,17 +13,11 @@ export function renderVersions(model: Model) {
 	const { status, locale, listed } = model;
 	const site = new URL(model.site);
 	const ok = status === 200;
-	if (hasLocalizedHubs(locale.code)) {
+	if (model.copy) {
 		const t = strings(locale);
 		const home = hubPath(locale.code);
 		const path = hubPath(locale.code, '/versions');
-		const portuguese = locale.code === 'pt';
-		const title = portuguese
-			? 'Versões da Bíblia em português'
-			: 'Versiones de la Biblia en español';
-		const description = portuguese
-			? 'Escolha uma versão da Bíblia em português. Depois, selecione o livro e o capítulo que deseja ler.'
-			: 'Elige una versión de la Biblia en español. Después, selecciona el libro y el capítulo que quieras leer.';
+		const { title, description, unavailable } = model.copy;
 		return (
 			<PageLayout
 				title={`${title} | BibleHearth`}
@@ -71,11 +65,7 @@ export function renderVersions(model: Model) {
 					<StatusMessage
 						lang={locale.code}
 						title={title}
-						message={
-							portuguese
-								? 'Não foi possível carregar as versões. Tente novamente em alguns minutos.'
-								: 'No se pudieron cargar las versiones. Vuelve a intentarlo en unos minutos.'
-						}
+						message={unavailable}
 					/>
 				)}
 			</PageLayout>

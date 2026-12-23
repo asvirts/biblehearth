@@ -2,6 +2,8 @@ import type { BibleVersion } from '@youversion/platform-core';
 import { editionForSlug, editionStyle } from '../../lib/bible/editions';
 import { versionPath } from '../../lib/urls';
 import { READER_CACHE_CONTROL, setPageHeaders } from '../../lib/http';
+import { HUB_COPY } from '../../lib/i18n/copy/hubs';
+import { hasLocalizedHubs } from '../../lib/i18n/navigation';
 import { displayAbbreviation, listVersions, versionSlug } from '../../lib/youversion/api';
 import type { PageContext } from '../../lib/page/types';
 
@@ -34,9 +36,16 @@ export async function loadVersions(context: PageContext) {
 		};
 	});
 
+	const hubs = hasLocalizedHubs(locale.code) ? HUB_COPY[locale.code] : null;
+
 	return {
 		status,
 		locale,
+		copy: hubs && {
+			title: hubs['/versions'][0],
+			description: hubs['/versions'][1],
+			unavailable: hubs.versionsUnavailable,
+		},
 		listed,
 		site: context.site.href,
 	};

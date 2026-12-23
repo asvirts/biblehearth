@@ -10,6 +10,7 @@ import { articleJsonLd, graphJsonLd, sitePageJsonLd } from '../src/lib/seo';
 import { answerFaqHeading } from '../src/lib/paths';
 import { listAnswers } from '../src/lib/answers';
 import { listVerseBriefs } from '../src/lib/verse-briefs';
+import { ARTICLE_LOCALES } from '../src/lib/i18n/article-locales';
 import { DEFAULT_LOCALE, localeForCode, type Locale } from '../src/lib/i18n/locales';
 import { RouteControl } from '../src/lib/page/navigation';
 import type { PageContext } from '../src/lib/page/types';
@@ -39,14 +40,13 @@ function pageContext(path: string, params: Record<string, string> = {}, locale: 
 
 test('Hubs, articles and resources reject unsupported locale prefixes with 404', async () => {
 	for (const path of [
-		'/fr',
-		'/fr/study',
+		'/ar',
+		'/ar/study',
 		'/es-es/topics',
-		'/es/topics/anxiety',
+		'/fr/topics/anxiety',
 		'/pt-pt/answers',
-		'/es/answers/nephilim-in-the-bible',
-		'/pt/verse/john/3/16',
-		'/fr/versions',
+		'/de/answers/nephilim-in-the-bible',
+		'/ar/versions',
 		'/es/about',
 		'/es/privacy',
 	]) {
@@ -180,7 +180,9 @@ test('sitemaps omit zero-brief books and unbriefed verse hubs, and include recip
 
 	const versesXml = await (await getResource('/sitemap-verses.xml')).text();
 	const verseCount = (versesXml.match(/<url>/g) ?? []).length;
-	const expectedVerseCount = (await listVerseBriefs()).length;
+	const expectedVerseCount = (
+		await Promise.all(ARTICLE_LOCALES.map((locale) => listVerseBriefs(locale)))
+	).flat().length;
 	assert.equal(verseCount, expectedVerseCount);
 	assert.ok(verseCount >= 21);
 	assert.ok(versesXml.includes(`<loc>${origin}/verse/isaiah/41/10</loc>`));

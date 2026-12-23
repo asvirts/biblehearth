@@ -12,7 +12,7 @@ import {
 } from '../../lib/youversion/api';
 import type { PageContext } from '../../lib/page/types';
 import { isRouteControl } from '../../lib/page/navigation';
-import { projectChapterList } from './index-projection';
+import { projectChapterList, readerBookTitle } from './index-projection';
 
 /** Loads the VersionBook view once on the server. */
 export async function loadVersionBook(context: PageContext) {
@@ -66,7 +66,7 @@ export async function loadVersionBook(context: PageContext) {
 	context.response.status = status;
 	setPageHeaders(context.response, status, READER_CACHE_CONTROL);
 
-	const bookTitle = book?.title ?? bookSlug;
+	const bookTitle = book ? readerBookTitle(locale, book) : bookSlug;
 	const versionLabel = version ? displayAbbreviation(version) : '';
 	const versionHref = versionPath(slug, locale);
 	const canonicalPath = bookPath(slug, bookUsfm, locale);
